@@ -379,7 +379,7 @@ into a single intelligent platform.
 Computer Science Student
 Grambling State University
 
-GitHub: https://github.com/lleyton
+GitHub: https://github.com/Lleyton20
 
 ---
 
