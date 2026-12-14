@@ -1,0 +1,32 @@
+{
+    "background_color": "#fafaf9",
+    "description": "The job platform for international students: live F-1-open internships, companies scored by whether they'll sponsor you, and an agent that prepares every application.",
+    "display": "standalone",
+    "icons": [
+        {
+            "purpose": "any",
+            "sizes": "192x192",
+            "src": "/icons/icon-192.png",
+            "type": "image/png"
+        },
+        {
+            "purpose": "any",
+            "sizes": "512x512",
+            "src": "/icons/icon-512.png",
+            "type": "image/png"
+        },
+        {
+            "purpose": "maskable",
+            "sizes": "512x512",
+            "src": "/icons/icon-maskable-512.png",
+            "type": "image/png"
+        }
+    ],
+    "id": "/",
+    "name": "OfferFlow",
+    "orientation": "portrait",
+    "scope": "/",
+    "short_name": "OfferFlow",
+    "start_url": "/",
+    "theme_color": "#0f7a45"
+}

@@ -4,9 +4,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
+import { PwaPrompt } from './components/PwaPrompt'
 import { ToastProvider } from './components/Toast'
 import { AuthProvider } from './context/AuthContext'
 import './index.css'
+import { registerServiceWorker } from './lib/pwa'
 
 const queryClient = new QueryClient()
 
@@ -18,6 +20,7 @@ createRoot(document.getElementById('root')!).render(
           <ToastProvider>
             <MotionConfig reducedMotion="user">
               <App />
+              <PwaPrompt />
             </MotionConfig>
           </ToastProvider>
         </AuthProvider>
@@ -25,3 +28,7 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+// PWA: cache the static shell for install/offline (production only;
+// registerServiceWorker no-ops in dev and where unsupported).
+void registerServiceWorker()

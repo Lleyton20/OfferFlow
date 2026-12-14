@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f7a45" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>You're offline — OfferFlow</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #fafaf9;
+        color: #2a2f2c;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 1.5rem;
+        box-sizing: border-box;
+      }
+      main { max-width: 22rem; text-align: center; }
+      h1 { font-size: 1.25rem; color: #0c0f0d; margin: 1rem 0 0.5rem; }
+      p { margin: 0 0 1.25rem; line-height: 1.5; color: #646a66; }
+      a.button {
+        display: inline-block;
+        text-decoration: none;
+        border: 0;
+        border-radius: 0.5rem;
+        background: #0f7a45;
+        color: #fff;
+        font: inherit;
+        font-weight: 500;
+        padding: 0.625rem 1.25rem;
+        cursor: pointer;
+      }
+      a.button:hover { background: #0b6439; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" width="64" height="64" />
+      <h1>You're offline</h1>
+      <p>OfferFlow needs a connection to load your applications and live openings. Check your connection and try again.</p>
+      <a class="button" href="/">Try again</a>
+    </main>
+  </body>
+</html>
