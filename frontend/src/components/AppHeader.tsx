@@ -9,6 +9,7 @@ import { Logo } from './Logo'
 type NavKey =
   | 'dashboard'
   | 'discover'
+  | 'flow'
   | 'settings'
   | 'resumes'
   | 'contacts'
@@ -28,6 +29,7 @@ type NavKey =
 const NAV_ITEMS: { key: NavKey; label: string; to: string }[] = [
   { key: 'dashboard', label: 'Dashboard', to: '/dashboard' },
   { key: 'discover', label: 'Discover', to: '/discover' },
+  { key: 'flow', label: 'Flow', to: '/flow' },
   { key: 'intelligence', label: 'Intelligence', to: '/intelligence' },
   { key: 'live', label: 'Live', to: '/live' },
   { key: 'truth', label: 'Truth', to: '/truth' },

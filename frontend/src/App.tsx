@@ -16,6 +16,7 @@ const AssistantPage = lazy(() => import('./pages/AssistantPage').then((m) => ({ 
 const ContactsPage = lazy(() => import('./pages/ContactsPage').then((m) => ({ default: m.ContactsPage })))
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const DiscoverPage = lazy(() => import('./pages/DiscoverPage').then((m) => ({ default: m.DiscoverPage })))
+const FlowPage = lazy(() => import('./pages/FlowPage').then((m) => ({ default: m.FlowPage })))
 const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })))
 const InterviewPrepPage = lazy(() => import('./pages/InterviewPrepPage').then((m) => ({ default: m.InterviewPrepPage })))
 const CommunityPage = lazy(() => import('./pages/CommunityPage').then((m) => ({ default: m.CommunityPage })))
@@ -158,6 +159,16 @@ function App() {
             <ProtectedRoute>
               <PageFade>
                 <DiscoverPage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/flow"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <FlowPage />
               </PageFade>
             </ProtectedRoute>
           }

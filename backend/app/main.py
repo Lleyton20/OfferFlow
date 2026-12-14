@@ -13,6 +13,7 @@ from app.api.auth import router as auth_router
 from app.api.capture import router as capture_router
 from app.api.contacts import router as contacts_router
 from app.api.ecosystem import router as ecosystem_router
+from app.api.flow import router as flow_router
 from app.api.housing import router as housing_router
 from app.api.intelligence import router as intelligence_router
 from app.api.internal import router as internal_router
@@ -134,6 +135,7 @@ app.include_router(intelligence_router)
 app.include_router(stay_score_router)
 app.include_router(housing_router)
 app.include_router(ecosystem_router)
+app.include_router(flow_router)
 
 
 @app.get("/")
