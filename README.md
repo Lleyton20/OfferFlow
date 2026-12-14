@@ -66,7 +66,9 @@ lists. Duplicates are detected by job URL and by company and role. See
 
 ### Automatic Application Sync
 
-Your board updates itself as your search moves. Paste a recruiting email
+Your board updates itself as your search moves. Connect Gmail (read-only
+OAuth; bodies parsed in memory, never stored) and recruiting mail syncs
+automatically — or paste a recruiting email
 (confirmation, OA invite, interview invite, offer, rejection) and OfferFlow
 parses it deterministically — company, role, stage, deadline — then merges it
 into the right application instead of creating a duplicate. CSV/JSON imports
@@ -76,8 +78,9 @@ mailbox connectors all share one set of rules: dedupe by job URL or
 company + role, gap-fill only (sync never overwrites what you typed), status
 moves forward only (a stale event can't drag an application backwards;
 Offer/Rejected are terminal), and every event lands in an audit log
-(`GET /sync/log`). Design and the planned Gmail connector (OAuth, not
-scraping) are documented in [docs/sync.md](docs/sync.md).
+(`GET /sync/log`). Design is documented in [docs/sync.md](docs/sync.md);
+the Gmail connector (OAuth, not scraping; inert until the operator sets
+the Google env vars) in [docs/gmail-sync.md](docs/gmail-sync.md).
 
 Try it without an account or API key:
 
@@ -323,6 +326,7 @@ offerflow/
 │   ├── api-design.md
 │   ├── deployment.md
 │   ├── roadmap.md
+│   ├── gmail-sync.md
 │   └── sync.md
 │
 ├── render.yaml         # Render Blueprint (backend + Postgres)

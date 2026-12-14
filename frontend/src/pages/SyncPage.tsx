@@ -1,12 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { describeApiError } from '../api/client'
 import {
   confirmEmailSync,
+  disconnectGmail,
+  getGmailConnectUrl,
+  getGmailStatus,
   getSyncLog,
   importSync,
   previewEmailSync,
+  syncGmailNow,
   type EmailSyncResponse,
   type SyncImportResponse,
   type SyncResult,
@@ -16,6 +20,12 @@ import { EmptyState } from '../components/EmptyState'
 import { PageHeader } from '../components/PageHeader'
 import { ListSkeleton } from '../components/Skeleton'
 import { useToast } from '../components/useToast'
+import {
+  gmailCountsLine,
+  gmailRedirectMessage,
+  gmailStateChipClass,
+  gmailStateLabel,
+} from '../lib/gmailDisplay'
 import {
   confidenceLabel,
   detectImportFormat,
@@ -59,6 +69,164 @@ function ResultLine({ result }: { result: SyncResult }) {
         )}
       </span>
     </div>
+  )
+}
+
+function GmailSection() {
+  const queryClient = useQueryClient()
+  const toast = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // The OAuth callback redirects back here with ?gmail=connected|cancelled|error.
+  const redirectParam = searchParams.get('gmail')
+  useEffect(() => {
+    const message = gmailRedirectMessage(redirectParam)
+    if (!message) return
+    toast.show(message.text, message.isError ? 'error' : undefined)
+    const next = new URLSearchParams(searchParams)
+    next.delete('gmail')
+    setSearchParams(next, { replace: true })
+    queryClient.invalidateQueries({ queryKey: ['gmail-status'] })
+  }, [redirectParam, searchParams, setSearchParams, toast, queryClient])
+
+  const status = useQuery({ queryKey: ['gmail-status'], queryFn: getGmailStatus })
+  const data = status.data
+
+  const connectMutation = useMutation({
+    mutationFn: getGmailConnectUrl,
+    onSuccess: ({ authorization_url }) => {
+      window.location.assign(authorization_url)
+    },
+  })
+
+  const syncMutation = useMutation({
+    mutationFn: syncGmailNow,
+    onSuccess: (result) => {
+      queryClient.setQueryData(['gmail-status'], result.status)
+      queryClient.invalidateQueries({ queryKey: ['sync-log'] })
+      queryClient.invalidateQueries({ queryKey: ['applications'] })
+      toast.show(`Gmail sync: ${gmailCountsLine(result.counts)}`)
+    },
+  })
+
+  const disconnectMutation = useMutation({
+    mutationFn: disconnectGmail,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['gmail-status'] })
+      toast.show('Gmail disconnected — stored tokens deleted.')
+    },
+  })
+
+  const busy = connectMutation.isPending || syncMutation.isPending || disconnectMutation.isPending
+
+  return (
+    <section aria-label="Gmail sync" className="card p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-sm font-semibold text-ink">Gmail sync</h2>
+        {data && <span className={gmailStateChipClass(data)}>{gmailStateLabel(data)}</span>}
+        {data?.connected && data.email_address && (
+          <span className="text-sm text-muted">{data.email_address}</span>
+        )}
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        Connect Gmail and OfferFlow reads recruiting mail — confirmations, assessments,
+        interviews, offers, rejections — and keeps your board current automatically. The first
+        sync scans the last 180 days; after that only new mail is checked.
+      </p>
+      <p className="mt-2 text-xs text-muted">
+        Read-only access: OfferFlow can never send, label, or delete mail. Message bodies are
+        read in memory to find the company, role, and status, then discarded — they are never
+        stored. Disconnecting revokes access at Google and deletes the stored tokens.
+      </p>
+
+      {status.isLoading && <ListSkeleton rows={1} />}
+      {status.isError && (
+        <div className="mt-3">
+          <ErrorNote error={status.error} />
+          <button
+            onClick={() => status.refetch()}
+            className="btn btn-secondary btn-sm mt-2"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {data && !data.configured && (
+        <p className="mt-3 rounded-lg border border-line bg-subtle/50 px-4 py-3 text-sm text-muted">
+          Gmail sync isn't configured on this server yet, so there's nothing to connect. The
+          paste-an-email and import options below work without it.
+        </p>
+      )}
+
+      {data?.configured && !data.connected && (
+        <button
+          onClick={() => connectMutation.mutate()}
+          disabled={busy}
+          className="btn btn-primary btn-sm mt-4"
+        >
+          {connectMutation.isPending ? 'Opening Google…' : 'Connect Gmail'}
+        </button>
+      )}
+
+      {data?.connected && (
+        <div className="mt-4">
+          <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+            <div className="flex gap-2">
+              <dt className="w-24 shrink-0 text-muted">Last sync</dt>
+              <dd className="font-medium text-ink">
+                {data.last_synced_at ? (
+                  <span title={new Date(data.last_synced_at).toLocaleString()}>
+                    {timeAgo(data.last_synced_at)}
+                  </span>
+                ) : (
+                  'Never — run Sync now'
+                )}
+              </dd>
+            </div>
+            {data.last_sync_counts && (
+              <div className="flex gap-2">
+                <dt className="w-24 shrink-0 text-muted">Last result</dt>
+                <dd className="font-medium text-ink">{gmailCountsLine(data.last_sync_counts)}</dd>
+              </div>
+            )}
+          </dl>
+          {data.last_sync_error && (
+            <p role="alert" className="mt-2 text-sm text-warning">
+              Last sync failed: {data.last_sync_error}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => syncMutation.mutate()}
+              disabled={busy}
+              className="btn btn-primary btn-sm"
+            >
+              {syncMutation.isPending ? 'Syncing…' : 'Sync now'}
+            </button>
+            <button
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'Disconnect Gmail? Access is revoked at Google and the stored tokens are deleted. Your applications stay as they are.',
+                  )
+                ) {
+                  disconnectMutation.mutate()
+                }
+              }}
+              disabled={busy}
+              className="btn btn-secondary btn-sm"
+            >
+              {disconnectMutation.isPending ? 'Disconnecting…' : 'Disconnect'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <ErrorNote
+        error={connectMutation.error ?? syncMutation.error ?? disconnectMutation.error}
+      />
+    </section>
   )
 }
 
@@ -503,9 +671,10 @@ export function SyncPage() {
       <main className="page max-w-4xl">
         <PageHeader
           title="Sync"
-          description="Keep your board current without retyping: paste a recruiting email, import a spreadsheet, and see exactly what changed — or why a change was refused."
+          description="Keep your board current without retyping: connect Gmail, paste a recruiting email, or import a spreadsheet — and see exactly what changed, or why a change was refused."
         />
         <div className="space-y-4">
+          <GmailSection />
           <EmailSyncSection />
           <ImportSection />
           <ActivitySection />

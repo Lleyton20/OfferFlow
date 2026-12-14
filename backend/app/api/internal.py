@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.services import demo_service, job_service
+from app.services import demo_service, gmail_service, job_service
 
 router = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=False)
 
@@ -36,3 +36,14 @@ def refresh_jobs(db: Session = Depends(get_db)):
 def send_digests(db: Session = Depends(get_db)):
     app_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
     return asdict(job_service.send_digests(db, app_url))
+
+
+@router.post("/gmail/sync", dependencies=[Depends(require_cron_secret)])
+def sync_gmail(db: Session = Depends(get_db)):
+    """Sync every connected Gmail account (docs/gmail-sync.md).
+
+    A no-op summary when the connector is not configured, so the schedule
+    can be enabled before the Google Cloud setup exists. Per-user failures
+    are isolated and counted, never raised.
+    """
+    return asdict(gmail_service.sync_all_connections(db))

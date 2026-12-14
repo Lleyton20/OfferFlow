@@ -14,6 +14,7 @@ from app.api.capture import router as capture_router
 from app.api.contacts import router as contacts_router
 from app.api.ecosystem import router as ecosystem_router
 from app.api.flow import router as flow_router
+from app.api.gmail import router as gmail_router
 from app.api.housing import router as housing_router
 from app.api.intelligence import router as intelligence_router
 from app.api.internal import router as internal_router
@@ -127,6 +128,7 @@ app.include_router(interviews_router)
 app.include_router(assistant_router)
 app.include_router(capture_router)
 app.include_router(sync_router)
+app.include_router(gmail_router)
 app.include_router(tokens_router)
 app.include_router(jobs_router)
 app.include_router(internal_router)

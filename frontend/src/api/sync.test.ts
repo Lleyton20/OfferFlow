@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { confirmEmailSync, getSyncLog, importSync, previewEmailSync } from './sync'
+import {
+  confirmEmailSync,
+  disconnectGmail,
+  getGmailConnectUrl,
+  getGmailStatus,
+  getSyncLog,
+  importSync,
+  previewEmailSync,
+  syncGmailNow,
+} from './sync'
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -106,5 +115,79 @@ describe('sync api client', () => {
     })
     expect(calls[1][0]).toContain('/sync/log?limit=25')
     expect(calls[1][1].credentials).toBe('include')
+  })
+})
+
+describe('gmail api client', () => {
+  it('reads connector status including the not-configured state', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({
+        configured: false,
+        connected: false,
+        email_address: null,
+        last_synced_at: null,
+        last_sync_counts: null,
+        last_sync_error: null,
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const status = await getGmailStatus()
+    expect(status.configured).toBe(false)
+    expect(status.connected).toBe(false)
+    const [url] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toContain('/sync/gmail/status')
+  })
+
+  it('fetches the Google authorization URL to start connecting', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ authorization_url: 'https://accounts.google.com/o/oauth2/v2/auth?x=1' }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { authorization_url } = await getGmailConnectUrl()
+    expect(authorization_url).toContain('accounts.google.com')
+    const [url] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toContain('/sync/gmail/connect')
+  })
+
+  it('syncs now with POST and disconnects with DELETE', async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      url.includes('/sync/gmail/sync')
+        ? jsonResponse({
+            status: {
+              configured: true,
+              connected: true,
+              email_address: 'student@gmail.com',
+              last_synced_at: '2026-12-14T00:00:00Z',
+              last_sync_counts: null,
+              last_sync_error: null,
+            },
+            counts: {
+              messages_seen: 4,
+              ignored: 2,
+              created: 2,
+              updated: 0,
+              merged: 0,
+              noop: 0,
+              blocked: 0,
+              duplicate: 0,
+              full_resync: true,
+            },
+          })
+        : jsonResponse({ disconnected: true }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await syncGmailNow()
+    expect(result.counts.created).toBe(2)
+    expect(result.status.email_address).toBe('student@gmail.com')
+    expect(await disconnectGmail()).toEqual({ disconnected: true })
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0][0]).toContain('/sync/gmail/sync')
+    expect(calls[0][1].method).toBe('POST')
+    expect(calls[1][0]).toContain('/sync/gmail/connection')
+    expect(calls[1][1].method).toBe('DELETE')
   })
 })

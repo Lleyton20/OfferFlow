@@ -105,3 +105,52 @@ export function importSync(
 export function getSyncLog(limit = 50): Promise<SyncLogEntry[]> {
   return apiFetch(`/sync/log?limit=${limit}`)
 }
+
+/** Gmail connector state (docs/gmail-sync.md). `configured` is the
+ * server-level env gate: false means the operator has not set the Google
+ * OAuth variables and the connector is inert. Never carries token material. */
+export interface GmailStatus {
+  configured: boolean
+  connected: boolean
+  email_address: string | null
+  last_synced_at: string | null
+  last_sync_counts: GmailSyncCounts | null
+  last_sync_error: string | null
+}
+
+export interface GmailSyncCounts {
+  messages_seen: number
+  ignored: number
+  created: number
+  updated: number
+  merged: number
+  noop: number
+  blocked: number
+  duplicate: number
+  full_resync: boolean
+}
+
+export interface GmailSyncResponse {
+  status: GmailStatus
+  counts: GmailSyncCounts
+}
+
+export function getGmailStatus(): Promise<GmailStatus> {
+  return apiFetch('/sync/gmail/status')
+}
+
+/** Start the OAuth flow; the caller navigates the browser to the returned
+ * Google authorization URL. Rejects with 503 when not configured. */
+export function getGmailConnectUrl(): Promise<{ authorization_url: string }> {
+  return apiFetch('/sync/gmail/connect')
+}
+
+/** Manual "Sync now" — incremental History API sync on the server. */
+export function syncGmailNow(): Promise<GmailSyncResponse> {
+  return apiFetch('/sync/gmail/sync', { method: 'POST' })
+}
+
+/** Revoke the Google grant and delete the stored tokens. */
+export function disconnectGmail(): Promise<{ disconnected: boolean }> {
+  return apiFetch('/sync/gmail/connection', { method: 'DELETE' })
+}

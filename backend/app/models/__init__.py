@@ -4,6 +4,7 @@ from app.models.chat import ChatMessage
 from app.models.contact import Contact, ContactInteraction
 from app.models.ecosystem import MentorProfile, MentorRequest, RoadmapProgress
 from app.models.flow import FlowDecision
+from app.models.gmail import GmailConnection
 from app.models.housing import (
     CohortPost,
     ConnectionRequest,
@@ -32,6 +33,7 @@ __all__ = [
     "ContactInteraction",
     "CptReport",
     "FlowDecision",
+    "GmailConnection",
     "HousingListing",
     "InterviewSession",
     "JobInteraction",

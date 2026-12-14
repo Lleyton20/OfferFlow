@@ -182,35 +182,24 @@ timeouts. Key sources, by producer:
 - **Email paste UI** — POST to `/sync/email?dry_run=true`, render the parse
   (including matched signals), and only apply on confirm.
 
-## Gmail connector (design, not implemented)
+## Gmail connector
 
-The paste-an-email flow is the manual version of a mailbox connector. The
-planned design, deliberately **not** built yet and with no scraping of any
-kind:
-
-- **Auth**: Google OAuth 2.0 authorization-code flow per user, scope
-  `https://www.googleapis.com/auth/gmail.readonly` only — read access is all
-  sync needs; nothing is sent, labeled, or modified. Refresh tokens are stored
-  encrypted at rest, and disconnecting revokes the grant and deletes them.
-- **Discovery**: an initial bounded search (e.g. `newer_than:180d` with
-  recruiting keywords) seeds the pipeline; afterwards the Gmail **History
-  API** (`users.history.list` from a stored `historyId`, with a Pub/Sub
-  `users.watch` push as the low-latency option and periodic polling as the
-  fallback) delivers only new message IDs. A full re-scan happens only if the
-  stored `historyId` expires (Gmail returns 404), and idempotency makes that
-  re-scan safe.
-- **Processing**: each candidate message is fetched (`users.messages.get`,
-  metadata + plain-text body), run through the same deterministic
-  `email_parser`, and — only when it classifies as a recruiting event with an
-  identified company — applied via `apply_sync_event` with
-  `source: "gmail"` and the Gmail message ID as the idempotency key
-  (`gmail:<message-id>`), so history replays and overlapping polls are
-  duplicates, never double-applies. `other` mail is ignored without a log
-  row; ambiguous matches surface as `blocked` in `/sync/log` for the user to
-  resolve rather than being guessed.
-- **Privacy**: message bodies are parsed in memory and not stored; the sync
-  log keeps only the extracted company/role/status/outcome. The connector is
-  opt-in per user and off until they connect it.
+Implemented — see [gmail-sync.md](gmail-sync.md) for the full design,
+operator setup, and privacy rules. In short: per-user Google OAuth 2.0
+authorization-code flow with scope `gmail.readonly` only, tokens stored
+Fernet-encrypted, an initial bounded `newer_than:180d` recruiting-keyword
+search, then incremental sync via the History API from a stored
+`historyId` (404 cursor expiry falls back to the bounded search, which
+idempotency makes safe). Each candidate message is parsed in memory by
+`email_parser` and applied via `apply_sync_event` with source `gmail` and
+idempotency key `gmail:<message-id>` only when it classifies as a
+recruiting event with an identified company; other mail is ignored
+without a log row, and bodies/subjects are never stored. The connector is
+env-gated (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`/`GOOGLE_REDIRECT_URI`/
+`TOKEN_ENCRYPTION_KEY`) and fully inert until configured; disconnecting
+revokes the grant and deletes the tokens. A cron hook
+(`POST /internal/gmail/sync`) syncs all connected accounts, and users can
+press **Sync now** on the Sync page.
 
 ## Schema
 
@@ -218,4 +207,6 @@ Migration `0005_sync_engine` adds `applications.deadline` (ISO date string,
 nullable), `applications.last_synced_at` (nullable timestamp), and the
 `sync_events` audit table. `deadline` and `last_synced_at` are exposed on
 application reads; `deadline` is also accepted on create/update so the user
-can set it by hand.
+can set it by hand. Migration `0013_gmail_connections` adds the
+`gmail_connections` table (encrypted tokens, history cursor, last-sync
+bookkeeping; one row per user).

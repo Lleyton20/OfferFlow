@@ -38,6 +38,18 @@ services:
         sync: false
       - key: CRON_SECRET
         generateValue: true
+      # Gmail sync connector (docs/gmail-sync.md). Leave unset to keep it
+      # inert; set all four in the dashboard to enable. TOKEN_ENCRYPTION_KEY
+      # is a Fernet key you generate and keep — losing it means every user
+      # reconnects, so do not use generateValue for it.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
 
 databases:
   - name: offerflow-db

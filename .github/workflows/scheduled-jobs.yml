@@ -1,6 +1,8 @@
 name: Scheduled jobs
 
-# Refreshes job postings every 6 hours and sends the daily digest. The work runs in
+# Refreshes job postings and syncs connected Gmail accounts every 6 hours
+# (the Gmail call is a no-op until the connector is configured —
+# docs/gmail-sync.md), and sends the daily digest. The work runs in
 # the API itself; this workflow just calls it, which also wakes a sleeping free-tier
 # server. Needs two repository secrets: OFFERFLOW_API_URL and CRON_SECRET (the same
 # value as the API's CRON_SECRET environment variable).
@@ -14,7 +16,7 @@ on:
       task:
         description: Which task to run
         type: choice
-        options: [refresh, digest]
+        options: [refresh, digest, gmail]
         default: refresh
 
 jobs:
@@ -42,10 +44,13 @@ jobs:
             exit 0
           fi
           case "${{ steps.task.outputs.name }}" in
-            refresh) path="/internal/jobs/refresh" ;;
-            digest)  path="/internal/digests/send" ;;
+            refresh) paths="/internal/jobs/refresh /internal/gmail/sync" ;;
+            digest)  paths="/internal/digests/send" ;;
+            gmail)   paths="/internal/gmail/sync" ;;
           esac
           # Generous timeout and retries: a free-tier server can take a minute to wake.
-          curl --fail-with-body --silent --show-error \
-            --retry 3 --retry-delay 20 --retry-all-errors --max-time 600 \
-            -X POST -H "X-Cron-Secret: $CRON_SECRET" "${API_URL%/}$path"
+          for path in $paths; do
+            curl --fail-with-body --silent --show-error \
+              --retry 3 --retry-delay 20 --retry-all-errors --max-time 600 \
+              -X POST -H "X-Cron-Secret: $CRON_SECRET" "${API_URL%/}$path"
+          done

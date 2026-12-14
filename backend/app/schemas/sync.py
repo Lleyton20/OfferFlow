@@ -103,3 +103,32 @@ class SyncEventRead(BaseModel):
     detail: str | None
     application_id: int | None
     created_at: datetime
+
+
+class GmailStatusRead(BaseModel):
+    """Gmail connector state for the Sync page card.
+
+    ``configured`` is the server-level env gate: false means the operator
+    has not set the Google OAuth variables (docs/gmail-sync.md) and the
+    connector is inert. Token material is never included.
+    """
+
+    configured: bool
+    connected: bool
+    email_address: str | None = None
+    last_synced_at: datetime | None = None
+    last_sync_counts: dict | None = None
+    last_sync_error: str | None = None
+
+
+class GmailConnectRead(BaseModel):
+    authorization_url: str
+
+
+class GmailSyncRead(BaseModel):
+    status: GmailStatusRead
+    counts: dict
+
+
+class GmailDisconnectRead(BaseModel):
+    disconnected: bool

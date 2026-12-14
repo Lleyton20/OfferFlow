@@ -31,6 +31,11 @@ services:
       CORS_ORIGINS: http://localhost:5173
       FRONTEND_URL: http://localhost:5173
       ENV: development
+      # Gmail sync connector (docs/gmail-sync.md); empty = not configured.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
     ports:
       - "8000:8000"
     volumes:
