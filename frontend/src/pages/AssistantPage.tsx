@@ -7,17 +7,21 @@ import { AppHeader } from '../components/AppHeader'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { PageHeader } from '../components/PageHeader'
 import { useToast } from '../components/useToast'
+import type { ChatMessage } from '../types/chat'
+
+type ChatMessageMode = ChatMessage['mode']
 
 const SUGGESTIONS = [
-  'What should I follow up on this week?',
-  'How does my application pipeline look?',
-  'Is my resume in good shape?',
+  'Summarize my pipeline',
+  'What deadlines do I have in the next 14 days?',
+  'What should I do next?',
 ]
 
 export function AssistantPage() {
   const queryClient = useQueryClient()
   const toast = useToast()
   const [draft, setDraft] = useState('')
+  const [lastMode, setLastMode] = useState<ChatMessageMode>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const { data: messages, isLoading } = useQuery({
@@ -27,7 +31,10 @@ export function AssistantPage() {
 
   const sendMutation = useMutation({
     mutationFn: sendChatMessage,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['assistant'] }),
+    onSuccess: (reply) => {
+      setLastMode(reply.mode ?? null)
+      queryClient.invalidateQueries({ queryKey: ['assistant'] })
+    },
     onError: (error) => {
       // The user's message was saved before the reply failed; show it in the thread.
       queryClient.invalidateQueries({ queryKey: ['assistant'] })
@@ -58,7 +65,7 @@ export function AssistantPage() {
       <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4 pt-8 pb-6 sm:px-6">
         <PageHeader
           title="Career assistant"
-          description="Ask questions about your search. Answers draw on your own applications, resumes and contacts."
+          description="Ask about your pipeline, deadlines and next actions. Answers come from your own tracked applications, contacts and interviews — nothing is made up."
           actions={
             messages && messages.length > 0 ? (
               <button onClick={() => clearMutation.mutate()} className="btn btn-secondary btn-sm">
@@ -79,8 +86,8 @@ export function AssistantPage() {
             <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
               <p className="text-base font-semibold text-ink">What would you like to know?</p>
               <p className="max-w-sm text-sm text-muted">
-                I can see your applications, resumes, contacts and interview prep. Specific
-                questions get the most useful answers.
+                I can summarize your pipeline, surface deadlines and follow-ups, suggest
+                next actions, and draft follow-up messages from your tracked data.
               </p>
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((s) => (
@@ -125,6 +132,26 @@ export function AssistantPage() {
             </div>
           )}
         </div>
+
+        {messages && messages.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                onClick={() => sendMutation.mutate(s)}
+                disabled={sendMutation.isPending}
+                className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 disabled:opacity-50"
+              >
+                {s}
+              </button>
+            ))}
+            {lastMode && (
+              <span className="ml-auto text-xs text-muted">
+                {lastMode === 'ai' ? 'AI mode' : 'Answering from your tracked data'}
+              </span>
+            )}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
           <input

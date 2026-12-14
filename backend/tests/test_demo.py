@@ -74,12 +74,17 @@ def test_demo_accounts_cannot_use_paid_ai_features(client):
     interview_id = client.get("/interviews").json()[0]["id"]
 
     for response in (
-        client.post("/assistant/messages", json={"content": "Hi"}),
         client.post(f"/resumes/{resume_id}/tailor", json={"job_description": "Python role"}),
         client.post(f"/interviews/{interview_id}/generate-questions"),
     ):
         assert response.status_code == 403
         assert "free account" in response.json()["detail"]
+
+    # The assistant chat is no longer a paid-only feature: demo accounts get
+    # the deterministic agent over their (seeded) tracked data, never the LLM.
+    chat = client.post("/assistant/messages", json={"content": "Summarize my pipeline"})
+    assert chat.status_code == 201
+    assert chat.json()["mode"] == "deterministic"
 
 
 def test_demo_resume_upload_scores_without_calling_ai(client, monkeypatch):

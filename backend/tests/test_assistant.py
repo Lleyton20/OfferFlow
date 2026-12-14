@@ -16,10 +16,17 @@ def test_send_message_and_list(auth_client):
     assert history[1]["role"] == "assistant"
 
 
-def test_assistant_degrades_without_api_key(auth_client):
+def test_assistant_degrades_without_api_key(auth_client, monkeypatch):
+    # Behavior changed with the agent layer: without an API key the
+    # deterministic assistant answers from tracked data instead of returning
+    # the old "AI isn't configured" dead end.
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     response = auth_client.post("/assistant/messages", json={"content": "Hello"})
     assert response.status_code == 201
-    assert "isn't configured" in response.json()["content"]
+    body = response.json()
+    assert body["mode"] == "deterministic"
+    assert "isn't configured" not in body["content"]
+    assert "tracked" in body["content"]
 
 
 def test_clear_messages(auth_client):

@@ -14,3 +14,7 @@ class ChatMessageRead(BaseModel):
     role: str
     content: str
     created_at: datetime
+    # How an assistant reply was produced: "deterministic" (built-in agent
+    # over the user's tracked data) or "ai" (LLM with tool calling). Optional
+    # and only set on the POST response; stored history has no mode.
+    mode: str | None = None
