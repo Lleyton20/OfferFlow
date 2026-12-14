@@ -2,9 +2,10 @@
 
 GET/PUT /notifications/preferences, authenticated, owner-only: the phone
 number in the response is the caller's own and is never exposed anywhere
-else. Saving WhatsApp preferences records opt-in intent only — no provider
-is configured, nothing is sent, and ``whatsapp_opt_in_status`` stays
-``pending`` until real verification exists (docs/whatsapp-companion.md).
+else. Saving WhatsApp preferences records opt-in intent; when the Cloud
+API is configured (docs/whatsapp-live.md) it also triggers the opt-in
+template, and ``whatsapp_opt_in_status`` reaches ``verified`` only via
+the user's WhatsApp reply on the webhook.
 """
 
 from fastapi import APIRouter, Depends
@@ -38,6 +39,6 @@ def put_preferences(
     current_user: User = Depends(get_current_user),
 ):
     """Replace the caller's preferences. WhatsApp opt-in lands as
-    ``pending`` (sending is not live yet); the email + new-matches toggles
-    also drive the existing daily job digest."""
+    ``pending`` until the user confirms on WhatsApp; the email +
+    new-matches toggles also drive the existing daily job digest."""
     return notification_service.save_preferences(db, current_user, payload)

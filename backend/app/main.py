@@ -28,6 +28,7 @@ from app.api.stay_score import router as stay_score_router
 from app.api.sync import router as sync_router
 from app.api.tokens import router as tokens_router
 from app.api.truth import router as truth_router
+from app.api.whatsapp import router as whatsapp_router
 from app.database import Base, SessionLocal, engine
 from app.services import job_scheduler
 
@@ -142,6 +143,7 @@ app.include_router(ecosystem_router)
 app.include_router(flow_router)
 app.include_router(outcomes_router)
 app.include_router(notifications_router)
+app.include_router(whatsapp_router)
 
 
 @app.get("/")

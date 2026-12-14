@@ -1,13 +1,15 @@
 """Notification preferences: storage and the WhatsApp opt-in state machine.
 
-Nothing here sends a message. There is no WhatsApp provider configured
-(docs/whatsapp-companion.md), so opting in records ``pending`` and stops
-there — verification is never faked. The only real delivery wired to these
-preferences today is the existing email job digest: saving preferences
-syncs ``users.digest_enabled`` to (email channel AND new-matches category),
+Opting in records ``pending``; when the WhatsApp Cloud API is configured
+(docs/whatsapp-live.md), saving also sends the opt-in template and the
+user's reply (handled by the webhook in whatsapp_service) is what moves
+them to ``verified`` — verification is never granted by a client payload.
+The email job digest remains wired here too: saving preferences syncs
+``users.digest_enabled`` to (email channel AND new-matches category),
 and ``job_service.send_digests`` double-checks the preference row.
 """
 
+import contextlib
 from datetime import datetime, timezone
 
 from sqlalchemy import select
@@ -20,9 +22,14 @@ from app.schemas.notifications import (
     NotificationPreferencesUpdate,
 )
 
-# No provider adapter exists yet; flip only when one is configured and
-# template approval + opt-in verification are live (see the design doc).
-WHATSAPP_SENDING_LIVE = False
+
+# Sending is live exactly when the WhatsApp Cloud API is configured
+# (WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID, see docs/whatsapp-live.md).
+# Kept as a function so the value follows the environment, not import time.
+def _whatsapp_sending_live() -> bool:
+    from app.services import whatsapp_service
+
+    return whatsapp_service.is_configured()
 
 
 def get_preferences(db: Session, user_id: int) -> NotificationPreference | None:
@@ -52,7 +59,7 @@ def preferences_read(db: Session, user: User) -> NotificationPreferencesRead:
             timezone="America/Chicago",
             phone_number=None,
             whatsapp_opt_in_status="not_opted_in",
-            whatsapp_sending_live=WHATSAPP_SENDING_LIVE,
+            whatsapp_sending_live=_whatsapp_sending_live(),
             updated_at=None,
         )
     return NotificationPreferencesRead(
@@ -70,7 +77,7 @@ def preferences_read(db: Session, user: User) -> NotificationPreferencesRead:
         timezone=prefs.timezone,
         phone_number=prefs.phone_number,
         whatsapp_opt_in_status=prefs.whatsapp_opt_in_status,
-        whatsapp_sending_live=WHATSAPP_SENDING_LIVE,
+        whatsapp_sending_live=_whatsapp_sending_live(),
         updated_at=prefs.updated_at,
     )
 
@@ -96,8 +103,9 @@ def save_preferences(
         prefs = NotificationPreference(user_id=user.id)
         db.add(prefs)
 
+    previous_status = prefs.whatsapp_opt_in_status
     new_status = _derive_whatsapp_status(prefs, payload)
-    if new_status == "pending" and prefs.whatsapp_opt_in_status != "pending":
+    if new_status == "pending" and previous_status != "pending":
         prefs.whatsapp_opted_in_at = datetime.now(timezone.utc)
     elif new_status == "not_opted_in":
         prefs.whatsapp_opted_in_at = None
@@ -123,6 +131,24 @@ def save_preferences(
 
     db.commit()
     db.refresh(prefs)
+
+    # Fresh opt-in with a live provider: send the opt-in template so the
+    # user can reply YES and become verified. Best-effort by design — a
+    # Meta outage must never fail saving preferences; the status stays
+    # pending and the send can be retried by re-saving.
+    if (
+        new_status == "pending"
+        and previous_status != "pending"
+        and payload.phone_number
+        and _whatsapp_sending_live()
+    ):
+        from app.services import whatsapp_service
+
+        with contextlib.suppress(Exception):
+            whatsapp_service.send_opt_in_confirmation(
+                payload.phone_number, (user.full_name or "there").split(" ")[0]
+            )
+
     return preferences_read(db, user)
 
 

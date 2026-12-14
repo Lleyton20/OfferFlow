@@ -44,8 +44,8 @@ jobs:
             exit 0
           fi
           case "${{ steps.task.outputs.name }}" in
-            refresh) paths="/internal/jobs/refresh /internal/gmail/sync" ;;
-            digest)  paths="/internal/digests/send" ;;
+            refresh) paths="/internal/jobs/refresh /internal/gmail/sync /internal/whatsapp/flow-alerts" ;;
+            digest)  paths="/internal/digests/send /internal/whatsapp/digests" ;;
             gmail)   paths="/internal/gmail/sync" ;;
           esac
           # Generous timeout and retries: a free-tier server can take a minute to wake.

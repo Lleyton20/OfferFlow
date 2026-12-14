@@ -40,6 +40,16 @@ services:
       # inert; set all four in the dashboard to enable. TOKEN_ENCRYPTION_KEY
       # is a Fernet key you generate and keep — losing it means every user
       # reconnects, so do not use generateValue for it.
+      # WhatsApp companion (docs/whatsapp-live.md). Leave unset to keep
+      # sending disabled; set TOKEN + PHONE_NUMBER_ID to go live.
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET

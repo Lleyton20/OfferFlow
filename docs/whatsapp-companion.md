@@ -6,6 +6,11 @@ that actually matter (a deadline tomorrow, an OA invite, a fresh F-1-open
 role) where they will be seen in time, instead of in an inbox checked once
 a day.
 
+**Status update (Dec 2026): the Cloud API integration is now built**
+— sending, webhook opt-in verification, digest and Flow alerts, all
+env-gated. Setup steps live in `docs/whatsapp-live.md`. Until the Meta
+credentials are set there, the original status below still applies:
+
 **Status: design + preferences only. Nothing is sent.** There is no
 WhatsApp provider configured, no business number, and no approved message
 templates. What ships today is the notification-preferences surface
