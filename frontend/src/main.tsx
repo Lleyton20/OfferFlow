@@ -7,10 +7,32 @@ import App from './App.tsx'
 import { PwaPrompt } from './components/PwaPrompt'
 import { ToastProvider } from './components/Toast'
 import { AuthProvider } from './context/AuthContext'
+import { ApiError } from './api/client'
 import './index.css'
 import { registerServiceWorker } from './lib/pwa'
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Stale-while-revalidate: pages render instantly from cache on
+      // revisit and refresh in the background, instead of blanking to a
+      // skeleton on every navigation (the previous default, staleTime 0,
+      // refetched — and re-skeletoned — everything, every time).
+      staleTime: 60_000,
+      gcTime: 30 * 60_000,
+      refetchOnWindowFocus: false,
+      // The API client already rides out a cold-server wake-up for GETs;
+      // query-level retries only need to cover ordinary transient failures.
+      // Auth/permission failures will not fix themselves, so don't retry them.
+      retry: (failureCount, error) => {
+        const status = error instanceof ApiError ? error.status : 0
+        if (status === 401 || status === 403 || status === 404) return false
+        return failureCount < 2
+      },
+      retryDelay: (attempt) => Math.min(1_000 * 2 ** attempt, 8_000),
+    },
+  },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

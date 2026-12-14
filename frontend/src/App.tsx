@@ -1,7 +1,9 @@
 import { AnimatePresence } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AppShellSkeleton } from './components/AppShellSkeleton'
 import { GuestRoute } from './components/GuestRoute'
+import { WakeNotice } from './components/WakeNotice'
 import { PageFade } from './components/PageFade'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
@@ -36,7 +38,9 @@ function App() {
   const location = useLocation()
 
   return (
-    <Suspense fallback={<div className="min-h-screen bg-canvas" role="status" aria-label="Loading" />}>
+    <>
+    <WakeNotice />
+    <Suspense fallback={<AppShellSkeleton />}>
     <AnimatePresence mode="wait" initial={false}>
       <Routes location={location} key={location.pathname}>
         <Route
@@ -297,6 +301,7 @@ function App() {
       </Routes>
     </AnimatePresence>
     </Suspense>
+    </>
   )
 }
 

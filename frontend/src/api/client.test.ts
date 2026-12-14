@@ -5,6 +5,7 @@ import {
   describeApiError,
   isExpiredSessionError,
   isUnauthorized,
+  onWakeChange,
   setUnauthorizedHandler,
 } from './client'
 
@@ -82,7 +83,67 @@ describe('error classification', () => {
     expect(isUnauthorized(new ApiError(401, 'Not authenticated'))).toBe(true)
     expect(isUnauthorized(new Error('nope'))).toBe(false)
   })
+})
 
+describe('apiFetch cold-start retries', () => {
+  it('retries a GET through a network failure and returns the eventual response', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(jsonResponse(200, { ok: true }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(apiFetch('/applications')).resolves.toEqual({ ok: true })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives up after the wake budget and reports a network error', async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(apiFetch('/applications')).rejects.toMatchObject({ status: 0 })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  }, 15_000)
+
+  it('never retries a POST — a replayed mutation could duplicate it', async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      apiFetch('/applications', { method: 'POST', body: '{}' }),
+    ).rejects.toMatchObject({ status: 0 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry HTTP error responses', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(500, { detail: 'boom' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(apiFetch('/applications')).rejects.toMatchObject({ status: 500 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('notifies wake listeners while retrying', async () => {
+    const states: boolean[] = []
+    const unsubscribe = onWakeChange((w) => states.push(w))
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(jsonResponse(200, { ok: true }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiFetch('/applications')
+    unsubscribe()
+    expect(states).toContain(true)
+    expect(states[states.length - 1]).toBe(false)
+  })
+})
+
+describe('error copy', () => {
   it('reserves "Couldn\'t reach the API" for network failures', () => {
     expect(describeApiError(new ApiError(0, 'Could not reach the server.'))).toContain(
       "Couldn't reach the API",

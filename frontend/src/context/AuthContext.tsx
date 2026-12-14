@@ -1,9 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { getApplications } from '../api/applications'
 import * as authApi from '../api/auth'
 import type { RegisterData } from '../api/auth'
 import { ApiError, isExpiredSessionError, setUnauthorizedHandler } from '../api/client'
+import { getContacts } from '../api/contacts'
+import { getResumes } from '../api/resumes'
+import { prefetchCoreRoutes } from '../lib/prefetch'
+import { clearUserSnapshot, loadUserSnapshot, saveUserSnapshot } from '../lib/sessionCache'
 import type { User } from '../types/user'
 import { AuthContext } from './useAuth'
 
@@ -11,8 +16,13 @@ export const SESSION_EXPIRED_MESSAGE =
   'Your session expired, so we signed you out. Please log in again.'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  // Seed from the last-known user snapshot so a reload renders the
+  // signed-in shell immediately instead of gating the whole app on
+  // /auth/me — which, against a cold free-tier server, was a 30-60s
+  // spinner. The session check below still runs and remains the
+  // authority: a 401 signs out and clears the snapshot.
+  const [user, setUserState] = useState<User | null>(() => loadUserSnapshot())
+  const [isLoading, setIsLoading] = useState(() => loadUserSnapshot() === null)
   // Set when the session check fails for a reason other than "signed out"
   // (server down, timeout) so routes can show an error + retry instead of
   // treating a dead backend as a signed-out user.
@@ -32,6 +42,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     pathRef.current = location.pathname
   }, [location.pathname])
 
+  // Every user change keeps the snapshot in sync, so the next reload
+  // starts from the freshest known state (or from signed-out).
+  const setUser = useCallback((next: User | null) => {
+    setUserState(next)
+    if (next) {
+      saveUserSnapshot(next)
+    } else {
+      clearUserSnapshot()
+    }
+  }, [])
+
   // Cached queries belong to whoever was signed in; never show them to the next account.
   function switchUser(next: User | null) {
     queryClient.clear()
@@ -46,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (pathRef.current !== '/login') {
       navigate('/login', { replace: true })
     }
-  }, [navigate, queryClient])
+  }, [navigate, queryClient, setUser])
 
   // Any data request that comes back 401 mid-session means the session is
   // gone; clear local auth state and land on login with an explanation
@@ -58,10 +79,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null)
   }, [expireSession])
 
+  // Once signed in, warm the routes and data the user is most likely to
+  // open next, in the background — the dashboard then renders from cache
+  // instead of paying a cold fetch on click.
+  const warmUp = useCallback(() => {
+    prefetchCoreRoutes()
+    void queryClient.prefetchQuery({ queryKey: ['applications'], queryFn: getApplications })
+    void queryClient.prefetchQuery({ queryKey: ['resumes'], queryFn: getResumes })
+    void queryClient.prefetchQuery({ queryKey: ['contacts'], queryFn: getContacts })
+  }, [queryClient])
+
   const checkSession = useCallback(() => {
     authApi
       .getMe()
-      .then(setUser)
+      .then((verified) => {
+        setUser(verified)
+        warmUp()
+      })
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) {
           // A stale cookie (or a session that died since sign-in) gets the
@@ -79,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       })
       .finally(() => setIsLoading(false))
-  }, [expireSession])
+  }, [expireSession, setUser, warmUp])
 
   useEffect(checkSession, [checkSession])
 
@@ -92,16 +126,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function login(email: string, password: string) {
     switchUser(await authApi.login({ email, password }))
     setSessionNotice(null)
+    warmUp()
   }
 
   async function register(data: RegisterData) {
     switchUser(await authApi.register(data))
     setSessionNotice(null)
+    warmUp()
   }
 
   async function startDemo() {
     switchUser(await authApi.startDemo())
     setSessionNotice(null)
+    warmUp()
   }
 
   async function logout() {

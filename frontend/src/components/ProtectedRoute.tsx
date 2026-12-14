@@ -1,18 +1,14 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
-import { LoadingSpinner } from './LoadingSpinner'
+import { AppShellSkeleton } from './AppShellSkeleton'
 import { ServerError } from './ServerError'
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, isLoading, authError } = useAuth()
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <LoadingSpinner />
-      </div>
-    )
+    return <AppShellSkeleton label="Loading your workspace" />
   }
 
   if (authError && !user) {

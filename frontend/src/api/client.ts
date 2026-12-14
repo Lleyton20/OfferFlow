@@ -5,6 +5,43 @@ export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 // loading spinner with no error and no way out.
 export const API_TIMEOUT_MS = 20_000
 
+// Cold-start budget for idempotent requests. When the free-tier server has
+// spun down, the first request either hangs (platform waking it) or fails
+// outright; either way it can take 30-60s before the server answers at all.
+// A single 20s timeout therefore guaranteed a failed first page load after
+// any idle period. GETs are safe to retry, so they get a growing timeout
+// budget: most wake-ups land inside the second or third attempt, while a
+// warm server answers the first attempt in well under a second and never
+// notices the extra headroom.
+export const WAKE_ATTEMPT_TIMEOUTS_MS = [API_TIMEOUT_MS, 35_000, 50_000]
+const WAKE_RETRY_DELAYS_MS = [600, 1_200]
+
+type WakeListener = (waking: boolean) => void
+const wakeListeners = new Set<WakeListener>()
+
+/** Notified while a request is in wake-up retries, so the UI can say
+ * "waking the server" instead of leaving a bare spinner up. */
+export function onWakeChange(listener: WakeListener): () => void {
+  wakeListeners.add(listener)
+  return () => {
+    wakeListeners.delete(listener)
+  }
+}
+
+function emitWake(waking: boolean): void {
+  for (const listener of wakeListeners) {
+    try {
+      listener(waking)
+    } catch {
+      // A broken listener must never break a request.
+    }
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 export class ApiError extends Error {
   status: number
 
@@ -60,12 +97,11 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler
 }
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function fetchOnce(path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS)
-  let response: Response
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    return await fetch(`${API_URL}${path}`, {
       ...init,
       credentials: 'include',
       signal: init.signal ?? controller.signal,
@@ -74,17 +110,46 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
           ? { 'Content-Type': 'application/json', ...init.headers }
           : init.headers,
     })
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError' && !init.signal) {
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  // Only idempotent requests with no caller-managed signal are retried:
+  // replaying a POST could duplicate a mutation, and a caller's own abort
+  // (e.g. a component unmounting) must stay final.
+  const method = (init.method ?? 'GET').toUpperCase()
+  const retryable = (method === 'GET' || method === 'HEAD') && !init.signal
+  const timeouts = retryable ? WAKE_ATTEMPT_TIMEOUTS_MS : [API_TIMEOUT_MS]
+
+  let response: Response | undefined
+  let timedOut = false
+  for (let attempt = 0; attempt < timeouts.length; attempt++) {
+    if (attempt > 0) {
+      emitWake(true)
+      await sleep(WAKE_RETRY_DELAYS_MS[attempt - 1] ?? 1_200)
+    }
+    try {
+      response = await fetchOnce(path, init, timeouts[attempt])
+      break
+    } catch (err) {
+      timedOut = err instanceof DOMException && err.name === 'AbortError'
+      // Any other rejection is a network-level failure (server asleep,
+      // DNS, connection reset while the platform wakes) — also retryable.
+    }
+  }
+  if (response === undefined) {
+    emitWake(false)
+    if (timedOut) {
       throw new ApiError(
         0,
         'The server is taking too long to respond. It may be waking up or down — try again in a moment.',
       )
     }
     throw new ApiError(0, 'Could not reach the server. Check your connection and try again.')
-  } finally {
-    clearTimeout(timer)
   }
+  if (timeouts.length > 1) emitWake(false)
 
   if (!response.ok) {
     let detail = `Request failed with status ${response.status}`

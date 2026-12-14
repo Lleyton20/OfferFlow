@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import { isBirthdayToday } from '../lib/birthday'
 import { initials } from '../lib/initials'
+import { prefetchRoute } from '../lib/prefetch'
 import { DemoBanner } from './DemoBanner'
 import { Logo } from './Logo'
 
@@ -128,6 +129,8 @@ function NavLink({ item, isActive }: { item: (typeof NAV_ITEMS)[number]; isActiv
   return (
     <Link
       to={item.to}
+      onMouseEnter={() => prefetchRoute(item.to)}
+      onFocus={() => prefetchRoute(item.to)}
       aria-current={isActive ? 'page' : undefined}
       className={`relative shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
         isActive ? 'text-ink' : 'text-muted hover:text-ink'
