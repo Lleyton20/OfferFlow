@@ -85,6 +85,8 @@ def test_known_company_seed_score_no_auth(client):
     assert body["stay_score"] == stay_score.SEED_BASE_SCORE == 70
     assert body["approvals"] is None
     assert body["approvals_year"] is None
+    assert body["denials"] is None
+    assert body["data_kind"] == "curated_seed"  # seed-only, labeled as such
     assert body["source"] == "curated seed — verify on posting"
     assert body["postings"] == {"active": 0, "excluded": 0, "friendly": 0, "unstated": 0}
     assert "Seed-only" in body["methodology"]
@@ -111,6 +113,8 @@ def test_unknown_company_honest_null(client):
     assert body["evidence"] is None
     assert body["stay_score"] is None  # never guessed
     assert body["approvals"] is None
+    assert body["denials"] is None
+    assert body["data_kind"] is None
     assert body["source"] is None
     assert body["postings"] == {"active": 0, "excluded": 0, "friendly": 0, "unstated": 0}
     assert "No score" in body["methodology"]
@@ -183,24 +187,44 @@ def test_adjustment_is_bounded():
 
 def test_real_approvals_use_log_scaled_base(client, monkeypatch):
     record = EmployerRecord(
-        company="Example Corp", approvals=1000, year=2025, source="USCIS H-1B Employer Data Hub"
+        company="Example Corp",
+        approvals=1234,
+        year=2024,
+        source="USCIS H-1B Employer Data Hub",
+        denials=16,
+        initial_approvals=1000,
+        continuing_approvals=234,
+        initial_denials=11,
+        continuing_denials=5,
     )
     monkeypatch.setattr(stay_score, "lookup_employer", lambda company: record)
     body = client.get("/stay-score", params={"company": "Example Corp"}).json()
     assert body["matched_company"] == "Example Corp"
-    assert body["approvals"] == 1000
-    assert body["approvals_year"] == 2025
-    assert "1,000 H-1B approvals" in body["evidence"]
-    assert body["stay_score"] == 85  # 40 + 15 * log10(1000)
+    assert body["approvals"] == 1234
+    assert body["approvals_year"] == 2024
+    assert body["denials"] == 16
+    assert body["initial_approvals"] == 1000
+    assert body["continuing_approvals"] == 234
+    assert body["initial_denials"] == 11
+    assert body["continuing_denials"] == 5
+    assert body["data_kind"] == "uscis"
+    assert body["source"] == "USCIS H-1B Employer Data Hub"
+    # Counts + fiscal year + source ride along with the score.
+    assert "1,234 H-1B approvals in FY2024 · USCIS H-1B Employer Data Hub" in body["evidence"]
+    assert body["stay_score"] == 86  # round(40 + 15 * log10(1234))
     assert "log-scaled" in body["methodology"]
+    assert "1,000 initial + 234 continuing" in body["methodology"]
+    assert "not part of the formula" in body["methodology"]  # denials: context only
 
 
 def test_base_score_log_scale_and_cap():
     def record(approvals):
         return EmployerRecord(company="X", approvals=approvals, year=2025, source="USCIS")
 
-    assert stay_score._base_score(record(None)) == 70  # seed-only
+    assert stay_score._base_score(record(None)) == 70  # seed-only flat base
+    assert stay_score._base_score(record(0)) == 40  # real zero floors, not seed 70
     assert stay_score._base_score(record(1)) == 40
+    assert stay_score._base_score(record(2)) == 45  # small counts stay low
     assert stay_score._base_score(record(10)) == 55
     assert stay_score._base_score(record(100)) == 70
     assert stay_score._base_score(record(1000)) == 85
@@ -224,3 +248,13 @@ def test_rate_limit_shape(client, monkeypatch):
 def test_company_param_required_and_not_blank(client):
     assert client.get("/stay-score").status_code == 422
     assert client.get("/stay-score", params={"company": "   "}).status_code == 422
+
+
+def test_final_score_clamped_to_100(client, session_factory, monkeypatch):
+    # Huge real counts (base capped at 95) + all-friendly postings (+20)
+    # would exceed 100 without the clamp.
+    record = EmployerRecord(company="Example Corp", approvals=10_000_000, year=2024, source="USCIS")
+    monkeypatch.setattr(stay_score, "lookup_employer", lambda company: record)
+    _seed_posting(session_factory, "Example Corp", "Visa sponsorship is available.")
+    body = client.get("/stay-score", params={"company": "Example Corp"}).json()
+    assert body["stay_score"] == 100

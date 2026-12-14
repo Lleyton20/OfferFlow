@@ -101,6 +101,15 @@ def test_company_normalization_and_aliases(company, expected):
 def test_normalize_company():
     assert normalize_company("Amazon.com, Inc.") == "amazon"
     assert normalize_company("Google LLC") == "google"
+    # USCIS petitioner-name variants resolve to the same key as postings.
+    assert normalize_company("JPMORGAN CHASE & CO") == normalize_company("JPMorgan Chase")
+    assert normalize_company("Ernst & Young LLP") == normalize_company("Ernst and Young")
+    assert normalize_company("BANK OF AMERICA, N.A.") == "bank of america"
+    assert normalize_company("Anthropic, PBC") == "anthropic"
+    assert normalize_company("I.B.M. Corporation") == "ibm"
+    assert normalize_company("McDonald's Corporation") == "mcdonalds"
+    assert normalize_company("U.S. Bancorp") == "us bancorp"  # leading "us" is kept
+    assert normalize_company("Oracle America, Inc.") == normalize_company("Oracle America")
 
 
 # --- USCIS import script -----------------------------------------------------
@@ -121,13 +130,15 @@ def test_import_uscis_csv_aggregates_and_keeps_real_counts(tmp_path):
         "2025,GOOGLE LLC,Mountain View,100,2,50,1\n"
         "2025,ZERO LLC,Nowhere,0,4,0,0\n"
     )
-    dataset = module.import_csv(csv_path)
+    dataset, report = module.import_csv(csv_path)
     by_company = {e["company"]: e for e in dataset["employers"]}
     assert by_company["EXAMPLE CORP"]["approvals"] == 20
+    assert by_company["EXAMPLE CORP"]["denials"] == 1
     assert by_company["GOOGLE LLC"]["approvals"] == 150
     assert by_company["GOOGLE LLC"]["year"] == 2025
     assert "USCIS" in by_company["GOOGLE LLC"]["source"]
     assert "ZERO LLC" not in by_company
+    assert report.errors == []
 
 
 # --- API ---------------------------------------------------------------------

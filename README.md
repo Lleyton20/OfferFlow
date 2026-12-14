@@ -107,6 +107,17 @@ against their interests, resume skills and application history, and every
 recommendation explains why it was picked. A daily email digest sends new
 matches (opt-out in settings).
 
+### Stay Score & Sponsorship Intelligence
+
+Type a company on the landing page — no account needed — and get its Stay
+Score: does this company sponsor, in one honest number? Known sponsors with
+real USCIS H-1B Employer Data Hub counts score on a log scale with the
+counts, fiscal year, and source shown ("1,234 approvals in FY2024 · USCIS");
+curated-seed sponsors get a flat, labeled 70; unknown companies get no
+score rather than a guess. The same dataset powers the sponsorship badges
+and F-1/CPT filter on Discover. Data refresh and methodology:
+[docs/stay-score.md](docs/stay-score.md).
+
 ### Application Tracking
 
 Track applications throughout the recruiting lifecycle.

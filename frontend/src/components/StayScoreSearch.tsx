@@ -1,5 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { fetchStayScore, type StayScoreResult } from '../api/stayScore'
+import {
+  approvalsBreakdownLine,
+  approvalsLine,
+  fetchStayScore,
+  type StayScoreResult,
+} from '../api/stayScore'
 import { ApiError } from '../api/client'
 
 type SearchState =
@@ -21,6 +26,8 @@ function ResultCard({ result }: { result: StayScoreResult }) {
   const tone = scoreTone(result.stayScore)
   const displayName = result.matchedCompany ?? result.company
   const { postings } = result
+  const countsLine = approvalsLine(result)
+  const breakdownLine = approvalsBreakdownLine(result)
 
   return (
     <article className="rounded-2xl border border-line bg-surface p-5 text-left shadow-overlay sm:p-6">
@@ -62,14 +69,27 @@ function ResultCard({ result }: { result: StayScoreResult }) {
         </div>
       </div>
 
-      {result.evidence ? (
+      {countsLine && (
+        <p className="mt-4 text-sm font-medium text-ink">
+          {countsLine}
+          {breakdownLine && (
+            <span className="block text-xs font-normal text-muted">
+              {breakdownLine}
+            </span>
+          )}
+        </p>
+      )}
+
+      {/* The counts/seed line above already carries the evidence; only fall
+          back to the raw evidence sentence when there is no such line. */}
+      {!countsLine && result.evidence ? (
         <p className="mt-4 text-sm leading-relaxed text-ink-soft">{result.evidence}</p>
-      ) : (
-        <p className="mt-4 text-sm leading-relaxed text-ink-soft">
+      ) : !countsLine ? (
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
           {displayName} is not in our H-1B employer dataset yet, so there is no sponsorship
           history to score. Check the posting’s own work-authorization wording.
         </p>
-      )}
+      ) : null}
 
       <div className="mt-5 border-t border-line pt-4">
         <h4 className="text-xs font-semibold tracking-wide text-ink uppercase">

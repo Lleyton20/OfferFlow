@@ -30,7 +30,12 @@ from app.models.resume import Resume
 from app.models.user import User
 from app.schemas.application import ApplicationCreate
 from app.services import application_service, job_service
-from app.services.sponsorship import classify_posting, lookup_employer, normalize_company
+from app.services.sponsorship import (
+    classify_posting,
+    employer_evidence,
+    lookup_employer,
+    normalize_company,
+)
 
 FRESH_WINDOW_DAYS = 14
 # Candidate pool scanned per queue build, newest first. Bounds the work of
@@ -95,13 +100,7 @@ def _stay_score(db: Session, company: str, cache: dict[str, dict]) -> dict:
     else:
         postings = _postings_summary(db, company, record)
         score = max(0, min(100, _base_score(record) + _postings_adjustment(postings)))
-        if record.approvals is not None:
-            year = f", {record.year}" if record.year else ""
-            evidence = (
-                f"{record.company}: {record.approvals:,} H-1B approvals ({record.source}{year})"
-            )
-        else:
-            evidence = f"{record.company} is a known H-1B sponsor ({record.source})"
+        evidence = employer_evidence(record)
         result = {"score": score, "label": "Sponsors H-1B (history)", "evidence": evidence}
     cache[key] = result
     return result

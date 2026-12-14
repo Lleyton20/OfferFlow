@@ -18,6 +18,7 @@ sponsorship later. Precedence is deliberate and conservative:
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -152,33 +153,69 @@ def _evidence(match: re.Match) -> str:
 
 # --- Company dataset ---------------------------------------------------------
 
+# Corporate suffixes / legal-form tokens stripped from either end of a name
+# when matching, so USCIS petitioner names ("GOOGLE LLC", "AMAZON COM INC",
+# "JPMORGAN CHASE & CO", "WELLS FARGO BANK NA" via alias) and posting names
+# ("Google", "Amazon") resolve to the same key. Meaningful words such as
+# "systems", "technologies" or "labs" are deliberately NOT stripped: they
+# distinguish employers, and the dataset's alias lists cover known variants.
 _SUFFIX_TOKENS = {
     "inc",
     "incorporated",
     "llc",
+    "pllc",
     "corp",
     "corporation",
     "co",
     "company",
+    "companies",
     "ltd",
+    "limited",
     "plc",
     "lp",
     "llp",
+    "pc",
+    "pa",
+    "pbc",
+    "na",
+    "gmbh",
+    "bv",
+    "nv",
+    "sa",
+    "srl",
+    "pty",
+    "kk",
     "group",
     "holdings",
+    "holding",
+    "usa",
+    "us",
     "the",
+    "and",
 }
 
 
 def normalize_company(name: str) -> str:
-    """Lowercases, strips punctuation and corporate suffixes for matching.
+    """Canonical key for matching employer names across sources.
 
-    "Amazon.com, Inc." -> "amazon", "Google LLC" -> "google",
-    "The Goldman Sachs Group" -> "goldman sachs".
+    Lowercases, folds accents, expands "&" to "and", drops apostrophes
+    ("McDonald's" -> "mcdonalds"), joins dotted initials ("I.B.M." -> "ibm",
+    "J.P. Morgan" -> "jp morgan"), treats other punctuation as spaces, drops
+    a trailing domain suffix ("Amazon.com" -> "amazon"), and strips
+    corporate suffixes from either end ("The Goldman Sachs Group, Inc." ->
+    "goldman sachs", "Google LLC" -> "google").
     """
-    cleaned = re.sub(r"[^a-z0-9& ]+", " ", name.lower().replace(".com", " "))
-    tokens = [t for t in cleaned.split() if t]
-    while tokens and tokens[0] in _SUFFIX_TOKENS:
+    folded = unicodedata.normalize("NFKD", (name or "").lower())
+    folded = "".join(ch for ch in folded if not unicodedata.combining(ch))
+    folded = folded.replace("&", " and ").replace("'", "").replace("\u2019", "")
+    # "amazon.com" / "salesforce.com" -> the brand, not "amazoncom".
+    folded = re.sub(r"\.(?:com|io|ai|net|org|co)\b", " ", folded)
+    # Dotted initials join up; a remaining period is just punctuation.
+    folded = re.sub(r"(?<=[a-z0-9])\.(?=[a-z0-9])", "", folded)
+    cleaned = re.sub(r"[^a-z0-9 ]+", " ", folded)
+    tokens = cleaned.split()
+    # Only "the" comes off the front: "U.S. Bancorp" / "US Foods" keep "us".
+    while tokens and tokens[0] == "the":
         tokens.pop(0)
     while tokens and tokens[-1] in _SUFFIX_TOKENS:
         tokens.pop()
@@ -187,31 +224,93 @@ def normalize_company(name: str) -> str:
 
 @dataclass(frozen=True)
 class EmployerRecord:
+    """One dataset entry. ``approvals`` is None for curated-seed records
+    (known sponsor, no verified count — never dressed up as a number) and a
+    real count for imported records, with ``year`` (fiscal year) and
+    ``source`` recorded per record. Denial / breakdown counts are present
+    only when the source file carried them."""
+
     company: str
     approvals: int | None
     year: int | None
     source: str
+    denials: int | None = None
+    initial_approvals: int | None = None
+    continuing_approvals: int | None = None
+    initial_denials: int | None = None
+    continuing_denials: int | None = None
+
+    @property
+    def data_kind(self) -> str:
+        """``uscis`` / ``reported_counts`` when real counts back the record,
+        ``curated_seed`` when it is a seed-only known-sponsor entry."""
+        if self.approvals is None:
+            return "curated_seed"
+        return "uscis" if "uscis" in self.source.lower() else "reported_counts"
+
+
+def employer_evidence(record: EmployerRecord) -> str:
+    """The one honest evidence line, shared by badges, Stay Score and Flow.
+
+    Real counts read "Google: 1,234 H-1B approvals in FY2024 · USCIS H-1B
+    Employer Data Hub (56 denials)"; seed-only records say so plainly."""
+    if record.approvals is None:
+        return f"{record.company} is a known H-1B sponsor ({record.source})"
+    year = f" in FY{record.year}" if record.year else ""
+    denials = f" ({record.denials:,} denials)" if record.denials is not None else ""
+    return (
+        f"{record.company}: {record.approvals:,} H-1B approvals{year} "
+        f"\u00b7 {record.source}{denials}"
+    )
+
+
+def _valid_count(value: object) -> int | None:
+    """Dataset counts must be non-negative ints; anything else (a hand-edit
+    gone wrong, a string, a negative) reads as unknown, never as data."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
+
+
+def _valid_year(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value if 1990 <= value <= 2100 else None
 
 
 @lru_cache(maxsize=1)
 def _employer_index() -> dict[str, EmployerRecord]:
-    """Normalized name/alias -> record, loaded once from the dataset JSON."""
+    """Normalized name/alias -> record, loaded once from the dataset JSON.
+
+    If two entries claim the same key (e.g. a seed row and an imported row
+    for one employer), the entry with real approval counts wins."""
     try:
         data = json.loads(_DATA_PATH.read_text())
     except (OSError, ValueError):
         return {}
     index: dict[str, EmployerRecord] = {}
-    for entry in data.get("employers", []):
+    for entry in data.get("employers", []) if isinstance(data, dict) else []:
+        if not isinstance(entry, dict) or not str(entry.get("company") or "").strip():
+            continue
         record = EmployerRecord(
-            company=entry.get("company", ""),
-            approvals=entry.get("approvals"),
-            year=entry.get("year"),
+            company=str(entry["company"]).strip(),
+            approvals=_valid_count(entry.get("approvals")),
+            year=_valid_year(entry.get("year")),
             source=entry.get("source") or data.get("source") or "curated seed — verify on posting",
+            denials=_valid_count(entry.get("denials")),
+            initial_approvals=_valid_count(entry.get("initial_approvals")),
+            continuing_approvals=_valid_count(entry.get("continuing_approvals")),
+            initial_denials=_valid_count(entry.get("initial_denials")),
+            continuing_denials=_valid_count(entry.get("continuing_denials")),
         )
-        for name in [record.company, *(entry.get("aliases") or [])]:
+        aliases = entry.get("aliases") or []
+        for name in [record.company, *(a for a in aliases if isinstance(a, str))]:
             key = normalize_company(name)
-            if key:
-                index.setdefault(key, record)
+            if not key:
+                continue
+            existing = index.get(key)
+            if existing is None or (existing.approvals is None and record.approvals is not None):
+                index[key] = record
     return index
 
 
@@ -256,12 +355,5 @@ def classify_posting(company: str, title: str, description: str | None) -> Spons
 def _history_or_unstated(company: str) -> SponsorshipResult:
     record = lookup_employer(company)
     if record is not None:
-        if record.approvals is not None:
-            year = f", {record.year}" if record.year else ""
-            evidence = (
-                f"{record.company}: {record.approvals:,} H-1B approvals ({record.source}{year})"
-            )
-        else:
-            evidence = f"{record.company} is a known H-1B sponsor ({record.source})"
-        return _result("h1b_history", evidence)
+        return _result("h1b_history", employer_evidence(record))
     return _result("unstated", None)

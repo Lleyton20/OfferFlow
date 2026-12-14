@@ -13,10 +13,15 @@ Scoring, deliberately conservative and fully documented in the response's
   guess, and absence from the dataset is not evidence a company never
   sponsors.
 - Known sponsor, seed-only record (no verified approval count in the
-  dataset): flat base score of 70. No approval numbers are invented.
-- Known sponsor with real approval counts (e.g. a USCIS import):
-  log-scaled base, ``40 + 15 * log10(approvals)``, capped at 95 — 10
-  approvals is 55, 100 is 70, 1,000 is 85.
+  dataset): flat base score of 70, labeled as curated seed in the response
+  (``data_kind: "curated_seed"``). No approval numbers are invented.
+- Known sponsor with real approval counts (a USCIS H-1B Employer Data Hub
+  import; ``data_kind: "uscis"``): log-scaled base,
+  ``40 + 15 * log10(approvals)``, capped at 95 — 10 approvals is 55, 100 is
+  70, 1,000 is 85, and 0-1 approvals floor at 40. The response carries the
+  counts themselves (approvals, denials, initial/continuing split), the
+  fiscal year, and the source, so the score never floats free of its data.
+  Denials are reported for context; they are not part of the formula.
 - Postings adjustment: the company's active postings on OfferFlow (up to
   500 most recent, searched among the 20,000 most recent active postings)
   are classified; the score moves by ``round(20 * (friendly - excluded) /
@@ -45,6 +50,7 @@ from app.services.sponsorship import (
     LABELS,
     EmployerRecord,
     classify_posting,
+    employer_evidence,
     lookup_employer,
     normalize_company,
 )
@@ -113,7 +119,15 @@ class StayScoreResponse(BaseModel):
     evidence: str | None
     stay_score: int | None  # 0-100, or null when unknown — never guessed
     approvals: int | None  # real dataset count, or null when seed-only/unknown
-    approvals_year: int | None
+    approvals_year: int | None  # fiscal year of the counts, when known
+    denials: int | None  # same fiscal year, context only (not in the formula)
+    initial_approvals: int | None
+    continuing_approvals: int | None
+    initial_denials: int | None
+    continuing_denials: int | None
+    # "uscis" / "reported_counts" when real counts back the score,
+    # "curated_seed" for a seed-only known sponsor, null when unknown.
+    data_kind: Literal["uscis", "reported_counts", "curated_seed"] | None
     source: str | None
     postings: PostingsSummary
     methodology: str
@@ -126,7 +140,7 @@ def _base_score(record: EmployerRecord) -> int:
     if record.approvals is None:
         return SEED_BASE_SCORE
     # Log-scaled so volume matters without the largest sponsors pinning the
-    # scale: 1 approval -> 40, 10 -> 55, 100 -> 70, 1,000 -> 85.
+    # scale: 0-1 approvals -> 40 (floor), 10 -> 55, 100 -> 70, 1,000 -> 85.
     scaled = 40 + 15 * math.log10(max(1, record.approvals))
     return min(APPROVALS_BASE_CAP, round(scaled))
 
@@ -205,13 +219,6 @@ def _postings_summary(db: Session, queried: str, record: EmployerRecord | None) 
     return summary
 
 
-def _evidence(record: EmployerRecord) -> str:
-    if record.approvals is not None:
-        year = f", {record.year}" if record.year else ""
-        return f"{record.company}: {record.approvals:,} H-1B approvals ({record.source}{year})"
-    return f"{record.company} is a known H-1B sponsor ({record.source})"
-
-
 def _methodology(queried: str, record: EmployerRecord | None) -> str:
     if record is None:
         return (
@@ -224,14 +231,28 @@ def _methodology(queried: str, record: EmployerRecord | None) -> str:
             f"Seed-only score: {record.company} is in our curated seed of known "
             "H-1B sponsors, but the dataset has no verified approval count for "
             f"it yet, so it gets a flat base score of {SEED_BASE_SCORE}/100 — "
-            "no approval numbers are invented."
+            "no approval numbers are invented. Importing USCIS H-1B Employer "
+            "Data Hub figures replaces this flat base with a count-based one."
         )
     else:
-        year = f", {record.year}" if record.year else ""
+        year = f" in FY{record.year}" if record.year else ""
+        split = ""
+        if record.initial_approvals is not None or record.continuing_approvals is not None:
+            split = (
+                f" ({record.initial_approvals or 0:,} initial + "
+                f"{record.continuing_approvals or 0:,} continuing approvals)"
+            )
+        denials = (
+            f" {record.denials:,} denials in the same fiscal year are shown "
+            "for context and are not part of the formula."
+            if record.denials is not None
+            else ""
+        )
         base = (
             f"Base score is log-scaled from {record.approvals:,} reported H-1B "
-            f"approvals ({record.source}{year}): 40 + 15 * log10(approvals), "
-            f"capped at {APPROVALS_BASE_CAP}."
+            f"approvals{year} ({record.source}){split}: "
+            f"40 + 15 * log10(approvals), capped at {APPROVALS_BASE_CAP}."
+            f"{denials}"
         )
     return f"{base} {_ADJUSTMENT_TEXT}"
 
@@ -260,10 +281,16 @@ def stay_score(
         matched_company=record.company if record else None,
         status="h1b_history" if record else "unknown",
         label=LABELS["h1b_history"] if record else "No H-1B history in our dataset",
-        evidence=_evidence(record) if record else None,
+        evidence=employer_evidence(record) if record else None,
         stay_score=score,
         approvals=record.approvals if record else None,
         approvals_year=record.year if record else None,
+        denials=record.denials if record else None,
+        initial_approvals=record.initial_approvals if record else None,
+        continuing_approvals=record.continuing_approvals if record else None,
+        initial_denials=record.initial_denials if record else None,
+        continuing_denials=record.continuing_denials if record else None,
+        data_kind=record.data_kind if record else None,
         source=record.source if record else None,
         postings=postings,
         methodology=_methodology(queried, record),

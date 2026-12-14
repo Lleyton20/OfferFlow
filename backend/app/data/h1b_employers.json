@@ -1,6 +1,6 @@
 {
   "source": "curated seed \u2014 verify on posting",
-  "note": "Curated seed of major employers known to sponsor H-1B visas. Approval counts are unknown (null), not zero. A company match is history, not a promise for a specific posting \u2014 always verify on the posting. Replace with USCIS H-1B Employer Data Hub figures via backend/scripts/import_uscis_h1b.py.",
+  "note": "Curated seed of major employers known to sponsor H-1B visas. Approval counts are unknown (null), not zero. A company match is history, not a promise for a specific posting \u2014 always verify on the posting. Replace/merge with USCIS H-1B Employer Data Hub figures via backend/scripts/import_uscis_h1b.py (see docs/stay-score.md); seed entries the import does not cover are preserved and stay labeled as curated seed.",
   "employers": [
     {
       "company": "Amazon",
@@ -75,7 +75,9 @@
     },
     {
       "company": "Oracle",
-      "aliases": [],
+      "aliases": [
+        "Oracle America"
+      ],
       "approvals": null,
       "year": null,
       "source": "curated seed \u2014 verify on posting"
@@ -151,7 +153,9 @@
     },
     {
       "company": "Atlassian",
-      "aliases": [],
+      "aliases": [
+        "Atlassian US"
+      ],
       "approvals": null,
       "year": null,
       "source": "curated seed \u2014 verify on posting"
@@ -222,14 +226,18 @@
     },
     {
       "company": "Capital One",
-      "aliases": [],
+      "aliases": [
+        "Capital One Services"
+      ],
       "approvals": null,
       "year": null,
       "source": "curated seed \u2014 verify on posting"
     },
     {
       "company": "OpenAI",
-      "aliases": [],
+      "aliases": [
+        "OpenAI OpCo"
+      ],
       "approvals": null,
       "year": null,
       "source": "curated seed \u2014 verify on posting"
@@ -296,7 +304,9 @@
     },
     {
       "company": "Robinhood",
-      "aliases": [],
+      "aliases": [
+        "Robinhood Markets"
+      ],
       "approvals": null,
       "year": null,
       "source": "curated seed \u2014 verify on posting"
@@ -322,7 +332,9 @@
     },
     {
       "company": "SAP",
-      "aliases": [],
+      "aliases": [
+        "SAP America"
+      ],
       "approvals": null,
       "year": null,
       "source": "curated seed \u2014 verify on posting"
@@ -367,7 +379,9 @@
     {
       "company": "Walmart",
       "aliases": [
-        "Walmart Global Tech"
+        "Walmart Global Tech",
+        "Wal-Mart",
+        "Wal-Mart Associates"
       ],
       "approvals": null,
       "year": null,
@@ -399,7 +413,8 @@
     {
       "company": "Citigroup",
       "aliases": [
-        "Citi"
+        "Citi",
+        "Citibank"
       ],
       "approvals": null,
       "year": null,
@@ -407,14 +422,18 @@
     },
     {
       "company": "Wells Fargo",
-      "aliases": [],
+      "aliases": [
+        "Wells Fargo Bank"
+      ],
       "approvals": null,
       "year": null,
       "source": "curated seed \u2014 verify on posting"
     },
     {
       "company": "Deloitte",
-      "aliases": [],
+      "aliases": [
+        "Deloitte Consulting"
+      ],
       "approvals": null,
       "year": null,
       "source": "curated seed \u2014 verify on posting"

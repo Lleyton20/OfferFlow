@@ -25,8 +25,18 @@ export interface StayScoreResult {
   evidence: string | null
   /** 0-100, or null when unknown — the backend never guesses a score. */
   stayScore: number | null
+  /** Real H-1B approval count, or null for seed-only/unknown — never invented. */
   approvals: number | null
+  /** Fiscal year the counts are from, when known. */
   approvalsYear: number | null
+  /** Same fiscal year; context only, not part of the score formula. */
+  denials: number | null
+  initialApprovals: number | null
+  continuingApprovals: number | null
+  initialDenials: number | null
+  continuingDenials: number | null
+  /** 'uscis' / 'reported_counts' with real counts, 'curated_seed' seed-only, null unknown. */
+  dataKind: 'uscis' | 'reported_counts' | 'curated_seed' | string | null
   source: string | null
   postings: StayScorePostings
   methodology: string
@@ -53,7 +63,9 @@ function asCount(value: unknown): number {
 }
 
 function asNullableCount(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : null
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.round(value)
+    : null
 }
 
 /** Tolerant parse: unexpected fields degrade to honest empty values. */
@@ -77,6 +89,12 @@ export function parseStayScore(body: unknown, queried: string): StayScoreResult 
     stayScore,
     approvals: asNullableCount(data.approvals),
     approvalsYear: asNullableCount(data.approvals_year),
+    denials: asNullableCount(data.denials),
+    initialApprovals: asNullableCount(data.initial_approvals),
+    continuingApprovals: asNullableCount(data.continuing_approvals),
+    initialDenials: asNullableCount(data.initial_denials),
+    continuingDenials: asNullableCount(data.continuing_denials),
+    dataKind: asString(data.data_kind),
     source: asString(data.source),
     postings: {
       active: asCount(postings.active),
@@ -136,4 +154,36 @@ export async function fetchStayScore(company: string): Promise<StayScoreResult> 
 
   const body: unknown = await response.json().catch(() => null)
   return parseStayScore(body, queried)
+}
+
+/**
+ * The counts line under the score, e.g. "1,234 approvals in FY2024 · USCIS
+ * H-1B Employer Data Hub". Seed-only results say so instead of implying a
+ * count exists; unknown companies get no line at all.
+ */
+export function approvalsLine(result: StayScoreResult): string | null {
+  if (result.approvals !== null) {
+    const year = result.approvalsYear !== null ? ` in FY${result.approvalsYear}` : ''
+    const source = result.source ?? 'reported data'
+    return `${result.approvals.toLocaleString('en-US')} approvals${year} · ${source}`
+  }
+  if (result.dataKind === 'curated_seed' || result.stayScore !== null) {
+    return 'Curated seed — known H-1B sponsor, no verified approval count yet'
+  }
+  return null
+}
+
+/** "1,000 initial + 234 continuing approvals · 16 denials", when known. */
+export function approvalsBreakdownLine(result: StayScoreResult): string | null {
+  const parts: string[] = []
+  if (result.initialApprovals !== null || result.continuingApprovals !== null) {
+    parts.push(
+      `${(result.initialApprovals ?? 0).toLocaleString('en-US')} initial + ` +
+        `${(result.continuingApprovals ?? 0).toLocaleString('en-US')} continuing approvals`,
+    )
+  }
+  if (result.denials !== null) {
+    parts.push(`${result.denials.toLocaleString('en-US')} denials`)
+  }
+  return parts.length > 0 ? parts.join(' · ') : null
 }
