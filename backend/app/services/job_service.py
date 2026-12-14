@@ -596,8 +596,15 @@ def send_digests(db: Session, app_url: str, max_items: int = 8) -> DigestStats:
         return stats
 
     now = datetime.now(timezone.utc)
+    from app.services import notification_service
+
     users = db.scalars(select(User).where(User.digest_enabled.is_(True)))
     for user in users:
+        # Notification preferences are the newer opt-out: a saved row that
+        # disables the email channel or new-matches category wins even if
+        # digest_enabled was flipped back on through the older endpoint.
+        if not notification_service.email_digest_allowed(db, user):
+            continue
         since = user.last_digest_at or now - timedelta(days=1)
         if since.tzinfo is None:
             since = since.replace(tzinfo=timezone.utc)

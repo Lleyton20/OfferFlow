@@ -62,7 +62,7 @@ nothing here is claimed before it ships.
 |---|---|---|
 | AI agent with tools over user data | Built | Guardrailed; never invents records |
 | PWA / mobile | Queued | Installable, offline board view |
-| WhatsApp companion | Queued | Design first: templates, opt-in, cost per student |
+| WhatsApp companion | Building | Design + notification preferences shipped (docs/whatsapp-companion.md); sending not live — no provider/number/templates yet, opt-in stays pending |
 | Peer benchmarks + streaks | Queued | Opt-in, privacy-preserving aggregates |
 | Durable database (Neon migration) | Queued | Before free Render Postgres expires 2027-01-13 |
 

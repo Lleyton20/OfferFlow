@@ -105,7 +105,13 @@ from public sources: SimplifyJobs' community-maintained lists and companies'
 own job boards on Greenhouse, Lever and Ashby. Openings are ranked for each user
 against their interests, resume skills and application history, and every
 recommendation explains why it was picked. A daily email digest sends new
-matches (opt-out in settings).
+matches (opt-out in settings). Notification preferences (Settings) cover
+channels — email, in-app, WhatsApp — categories (deadlines, new matches,
+visa news, weekly summary, referral requests), quiet hours, and a private
+phone number. WhatsApp is designed but **not sending yet**: opting in
+records a pending preference, and the UI says so until a provider,
+business number, and approved templates exist
+([docs/whatsapp-companion.md](docs/whatsapp-companion.md)).
 
 ### Stay Score & Sponsorship Intelligence
 
