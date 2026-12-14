@@ -9,6 +9,7 @@ import { getContacts } from '../api/contacts'
 import { getResumes } from '../api/resumes'
 import { prefetchCoreRoutes } from '../lib/prefetch'
 import { clearUserSnapshot, loadUserSnapshot, saveUserSnapshot } from '../lib/sessionCache'
+import { clearSessionToken, saveSessionToken } from '../lib/sessionToken'
 import type { User } from '../types/user'
 import { AuthContext } from './useAuth'
 
@@ -43,13 +44,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [location.pathname])
 
   // Every user change keeps the snapshot in sync, so the next reload
-  // starts from the freshest known state (or from signed-out).
+  // starts from the freshest known state (or from signed-out). Signing
+  // out also drops the stored Bearer fallback token.
   const setUser = useCallback((next: User | null) => {
     setUserState(next)
     if (next) {
       saveUserSnapshot(next)
     } else {
       clearUserSnapshot()
+      clearSessionToken()
     }
   }, [])
 
@@ -124,19 +127,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function login(email: string, password: string) {
-    switchUser(await authApi.login({ email, password }))
+    const { session_token, ...user } = await authApi.login({ email, password })
+    saveSessionToken(session_token)
+    switchUser(user)
     setSessionNotice(null)
     warmUp()
   }
 
   async function register(data: RegisterData) {
-    switchUser(await authApi.register(data))
+    const { session_token, ...user } = await authApi.register(data)
+    saveSessionToken(session_token)
+    switchUser(user)
     setSessionNotice(null)
     warmUp()
   }
 
   async function startDemo() {
-    switchUser(await authApi.startDemo())
+    const { session_token, ...user } = await authApi.startDemo()
+    saveSessionToken(session_token)
+    switchUser(user)
     setSessionNotice(null)
     warmUp()
   }

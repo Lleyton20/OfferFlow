@@ -17,10 +17,20 @@ def get_current_user(
     # The web app authenticates with the session cookie; the browser extension sends
     # a personal access token as a bearer token instead.
     if authorization and authorization.lower().startswith("bearer "):
-        user = token_service.authenticate(db, authorization[7:].strip())
-        if user is None:
-            raise HTTPException(status_code=401, detail="Invalid or revoked access token")
-        return user
+        bearer = authorization[7:].strip()
+        user = token_service.authenticate(db, bearer)
+        if user is not None:
+            return user
+        # Bearer fallback for the web app itself: mobile browsers that block
+        # the cross-site session cookie send the session JWT (handed out by
+        # the login/register/demo responses) as a bearer credential instead.
+        # Same token, same checks as the cookie path below.
+        bearer_user_id = decode_access_token(bearer)
+        if bearer_user_id is not None:
+            bearer_user = get_user_by_id(db, bearer_user_id)
+            if bearer_user is not None:
+                return bearer_user
+        raise HTTPException(status_code=401, detail="Invalid or revoked access token")
 
     if access_token is None:
         raise HTTPException(status_code=401, detail="Not authenticated")

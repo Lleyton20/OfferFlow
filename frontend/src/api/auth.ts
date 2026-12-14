@@ -15,15 +15,21 @@ export interface RegisterData {
   grad_year?: number
 }
 
-export function register(data: RegisterData): Promise<User> {
+/** Credential-endpoint response: the user plus the session token the
+ * client stores as its Bearer fallback (see lib/sessionToken). */
+export interface SessionResponse extends User {
+  session_token: string
+}
+
+export function register(data: RegisterData): Promise<SessionResponse> {
   return apiFetch('/auth/register', { method: 'POST', body: JSON.stringify(data) })
 }
 
-export function login(data: Credentials): Promise<User> {
+export function login(data: Credentials): Promise<SessionResponse> {
   return apiFetch('/auth/login', { method: 'POST', body: JSON.stringify(data) })
 }
 
-export function startDemo(): Promise<User> {
+export function startDemo(): Promise<SessionResponse> {
   return apiFetch('/auth/demo', { method: 'POST' })
 }
 

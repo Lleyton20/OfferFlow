@@ -12,6 +12,7 @@ from app.schemas.job import JobPreferences
 from app.schemas.user import (
     ForgotPasswordRequest,
     ResetPasswordRequest,
+    SessionRead,
     UserCreate,
     UserLogin,
     UserRead,
@@ -66,7 +67,10 @@ def _password_too_long(value: str) -> bool:
     return len(value) > MAX_PASSWORD_BYTES or len(value.encode("utf-8")) > MAX_PASSWORD_BYTES
 
 
-def _set_session_cookie(response: Response, user_id: int) -> None:
+def _set_session_cookie(response: Response, user_id: int) -> str:
+    """Sets the session cookie and returns the token, so credential
+    endpoints can also hand it to the client as a Bearer fallback for
+    browsers that block cross-site cookies (see schemas.SessionRead)."""
     token = create_access_token(user_id)
     response.set_cookie(
         key=COOKIE_NAME,
@@ -76,9 +80,14 @@ def _set_session_cookie(response: Response, user_id: int) -> None:
         samesite=COOKIE_SAMESITE,
         secure=COOKIE_SECURE,
     )
+    return token
 
 
-@router.post("/register", response_model=UserRead, status_code=201)
+def _session_read(user: User, token: str) -> SessionRead:
+    return SessionRead(**UserRead.model_validate(user).model_dump(), session_token=token)
+
+
+@router.post("/register", response_model=SessionRead, status_code=201)
 def register(data: UserCreate, request: Request, response: Response, db: Session = Depends(get_db)):
     register_limiter.check(client_ip(request))
     if _password_too_long(data.password):
@@ -89,24 +98,24 @@ def register(data: UserCreate, request: Request, response: Response, db: Session
     if get_user_by_email(db, data.email) is not None:
         raise HTTPException(status_code=400, detail="Email already registered")
     user = register_user(db, data)
-    _set_session_cookie(response, user.id)
-    return user
+    token = _set_session_cookie(response, user.id)
+    return _session_read(user, token)
 
 
 # Each demo seeds a few dozen rows, so keep one visitor from creating hundreds.
 demo_limiter = RateLimiter(limit=5, window_seconds=3600)
 
 
-@router.post("/demo", response_model=UserRead, status_code=201)
+@router.post("/demo", response_model=SessionRead, status_code=201)
 def start_demo(request: Request, response: Response, db: Session = Depends(get_db)):
     demo_limiter.check(client_ip(request))
     demo_service.purge_expired_demos(db)
     user = demo_service.create_demo_user(db)
-    _set_session_cookie(response, user.id)
-    return user
+    token = _set_session_cookie(response, user.id)
+    return _session_read(user, token)
 
 
-@router.post("/login", response_model=UserRead)
+@router.post("/login", response_model=SessionRead)
 def login(data: UserLogin, request: Request, response: Response, db: Session = Depends(get_db)):
     login_limiter.check(f"{client_ip(request)}:{data.email.lower()}")
     # An over-long password can never match a stored hash; fail with the
@@ -116,8 +125,8 @@ def login(data: UserLogin, request: Request, response: Response, db: Session = D
     user = authenticate_user(db, data.email, data.password)
     if user is None:
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    _set_session_cookie(response, user.id)
-    return user
+    token = _set_session_cookie(response, user.id)
+    return _session_read(user, token)
 
 
 @router.post("/logout", status_code=204)

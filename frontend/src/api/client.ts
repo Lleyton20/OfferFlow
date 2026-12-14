@@ -1,3 +1,5 @@
+import { loadSessionToken } from '../lib/sessionToken'
+
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
 // The free-tier backend can take ~a minute to wake, but a request must never
@@ -100,15 +102,24 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 async function fetchOnce(path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
+  // Bearer fallback for browsers that block the cross-site cookie (see
+  // lib/sessionToken): when a session token is stored and the caller did
+  // not set their own Authorization header, send the token. The backend
+  // accepts it interchangeably with the cookie.
+  const storedToken = loadSessionToken()
+  const callerHeaders = new Headers(init.headers)
+  if (storedToken && !callerHeaders.has('Authorization')) {
+    callerHeaders.set('Authorization', `Bearer ${storedToken}`)
+  }
+  if (init.body && !(init.body instanceof FormData) && !callerHeaders.has('Content-Type')) {
+    callerHeaders.set('Content-Type', 'application/json')
+  }
   try {
     return await fetch(`${API_URL}${path}`, {
       ...init,
       credentials: 'include',
       signal: init.signal ?? controller.signal,
-      headers:
-        init.body && !(init.body instanceof FormData)
-          ? { 'Content-Type': 'application/json', ...init.headers }
-          : init.headers,
+      headers: callerHeaders,
     })
   } finally {
     clearTimeout(timer)

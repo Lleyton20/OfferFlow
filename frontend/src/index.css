@@ -123,7 +123,9 @@ body {
   }
 
   .input {
-    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-normal text-ink shadow-xs transition outline-none placeholder:text-faint focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10;
+    /* text-base on small screens: iOS Safari auto-zooms (and shifts the
+       whole layout) when a focused input renders below 16px. */
+    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base font-normal text-ink shadow-xs transition outline-none placeholder:text-faint focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10 sm:text-sm;
   }
   .input-sm {
     @apply rounded-md px-2 py-1 text-xs;

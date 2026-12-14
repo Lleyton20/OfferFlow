@@ -237,3 +237,50 @@ def test_register_stores_profile_fields(client):
 def test_health_endpoints(client):
     assert client.get("/health").json() == {"status": "ok"}
     assert client.get("/health/db").json() == {"status": "ok"}
+
+
+def test_login_returns_session_token_matching_cookie(client):
+    client.post(
+        "/auth/register",
+        json={
+            "email": "bearer@example.com",
+            "password": "password123",
+            "full_name": "Test User",
+            "birthday": "2000-01-01",
+        },
+    )
+    client.cookies.clear()
+
+    login = client.post(
+        "/auth/login", json={"email": "bearer@example.com", "password": "password123"}
+    )
+    assert login.status_code == 200
+    token = login.json()["session_token"]
+    assert token
+    assert token == login.cookies["access_token"]
+
+
+def test_session_token_works_as_bearer_without_cookie(client):
+    """The mobile fallback: browsers that block the cross-site cookie can
+    present the session token as a Bearer credential instead."""
+    register = client.post(
+        "/auth/register",
+        json={
+            "email": "mobile@example.com",
+            "password": "password123",
+            "full_name": "Test User",
+            "birthday": "2000-01-01",
+        },
+    )
+    assert register.status_code == 201
+    token = register.json()["session_token"]
+    client.cookies.clear()
+
+    me = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code == 200
+    assert me.json()["email"] == "mobile@example.com"
+
+
+def test_garbage_bearer_token_still_rejected(client):
+    me = client.get("/auth/me", headers={"Authorization": "Bearer not-a-token"})
+    assert me.status_code == 401

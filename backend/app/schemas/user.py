@@ -67,3 +67,18 @@ class UserRead(BaseModel):
     digest_enabled: bool
     is_demo: bool
     created_at: datetime
+
+
+class SessionRead(UserRead):
+    """Login/register/demo response: the user plus their session token.
+
+    The session cookie is HttpOnly, so the client cannot read the token
+    from it — but mobile browsers (iOS Safari's cross-site tracking
+    prevention, in-app webviews) frequently refuse to store or send a
+    cross-site cookie at all, which silently signed phone users back out
+    while desktop worked. Returning the token here lets the web app fall
+    back to sending it as a Bearer credential (see api/deps.py) when the
+    cookie does not survive. Same token, same expiry as the cookie.
+    """
+
+    session_token: str
