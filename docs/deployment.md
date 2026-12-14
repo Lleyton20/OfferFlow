@@ -75,3 +75,34 @@ check `CORS_ORIGINS` matches the Vercel URL **exactly** (including
 - **Free Postgres isn't permanent.** Render's free database tier has an
   expiration window — check Render's current pricing page if you want this
   environment to stay up long-term rather than being a temporary demo.
+
+## Troubleshooting: frontend loads, backend times out
+
+Symptom: the Vercel site returns 200 but hangs on loading dots; requests to
+the Render backend time out even after 2 minutes (longer than a free-tier
+wake, which is ~50s). That means the backend process is not answering at
+all — it is suspended, crashed at startup, or its database is gone. The
+frontend now times out after 20s and shows an error with a retry button
+instead of spinning forever, but that only surfaces the problem; fix the
+backend:
+
+1. Render dashboard → **offerflow-backend** → check the service state.
+   If it says **Suspended**, resume it (free services suspend after
+   inactivity/billing issues). Then **Manual Deploy → Deploy latest commit**.
+2. Open **Logs**. The start command is `alembic upgrade head && uvicorn …`,
+   so if migrations fail the server never binds a port and every request
+   times out with nothing in the HTTP logs. The usual cause on the free
+   tier: **the free Postgres database expires after 30 days** and is
+   deleted, so `DATABASE_URL` points at a dead database and Alembic fails
+   to connect. Fix: create a new Postgres database (or upgrade the plan),
+   set the web service's `DATABASE_URL` to the new connection string,
+   redeploy — migrations rebuild the schema (old data is gone unless
+   backed up).
+3. Check **Environment**: `DATABASE_URL`, `JWT_SECRET_KEY`, `CORS_ORIGINS`
+   (exact Vercel origin), `FRONTEND_URL`, `ENV=production` must be present.
+4. Verify: `curl https://<backend>.onrender.com/health` → `{"status":"ok"}`
+   (liveness, no DB), then `/health/db` → ok means the database answers;
+   503 there with /health ok means the app runs but the DB is unreachable.
+5. If the backend URL changed, update `VITE_API_URL` on Vercel and
+   redeploy the frontend (Vite bakes it in at build time), and update
+   `CORS_ORIGINS`/`FRONTEND_URL` on Render to match.

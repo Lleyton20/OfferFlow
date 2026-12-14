@@ -9,18 +9,31 @@ import { AuthContext } from './useAuth'
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  // Set when the session check fails for a reason other than "signed out"
+  // (server down, timeout) so routes can show an error + retry instead of
+  // treating a dead backend as a signed-out user.
+  const [authError, setAuthError] = useState<string | null>(null)
 
-  useEffect(() => {
+  function checkSession() {
+    setIsLoading(true)
+    setAuthError(null)
     authApi
       .getMe()
       .then(setUser)
       .catch((err) => {
-        if (!(err instanceof ApiError && err.status === 401)) {
+        if (err instanceof ApiError && err.status === 401) {
+          setUser(null)
+        } else {
           console.error(err)
+          setAuthError(
+            err instanceof ApiError ? err.message : 'Could not reach the server.',
+          )
         }
       })
       .finally(() => setIsLoading(false))
-  }, [])
+  }
+
+  useEffect(checkSession, [])
 
   const queryClient = useQueryClient()
 
@@ -48,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, startDemo, setUser }}>
+    <AuthContext.Provider value={{ user, isLoading, authError, retryAuth: checkSession, login, register, logout, startDemo, setUser }}>
       {children}
     </AuthContext.Provider>
   )

@@ -232,3 +232,8 @@ def test_register_stores_profile_fields(client):
     assert body["birthday"] == "2003-05-14"
     assert body["university"] == "Grambling State University"
     assert body["grad_year"] == 2027
+
+
+def test_health_endpoints(client):
+    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/health/db").json() == {"status": "ok"}

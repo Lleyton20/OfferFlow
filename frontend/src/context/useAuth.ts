@@ -5,6 +5,8 @@ import type { User } from '../types/user'
 export interface AuthContextValue {
   user: User | null
   isLoading: boolean
+  authError: string | null
+  retryAuth: () => void
   login: (email: string, password: string) => Promise<void>
   register: (data: RegisterData) => Promise<void>
   logout: () => Promise<void>

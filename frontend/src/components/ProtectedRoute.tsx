@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import { LoadingSpinner } from './LoadingSpinner'
+import { ServerError } from './ServerError'
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, authError } = useAuth()
 
   if (isLoading) {
     return (
@@ -12,6 +13,10 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
         <LoadingSpinner />
       </div>
     )
+  }
+
+  if (authError && !user) {
+    return <ServerError />
   }
 
   if (!user) {
