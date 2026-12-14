@@ -20,6 +20,7 @@ import { BirthdayBanner } from '../components/BirthdayBanner'
 import { EmptyState } from '../components/EmptyState'
 import { OverviewStats } from '../components/OverviewStats'
 import { PageHeader } from '../components/PageHeader'
+import { Reveal } from '../components/Reveal'
 import { BoardSkeleton, Skeleton } from '../components/Skeleton'
 import { describeApiError, isUnauthorized } from '../api/client'
 import { useToast } from '../components/useToast'
@@ -180,6 +181,7 @@ export function DashboardPage() {
           />
         )}
 
+        <Reveal>
         <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <section aria-label="What changed this week" className="card p-5">
             <div className="flex items-start justify-between gap-3">
@@ -278,7 +280,9 @@ export function DashboardPage() {
             </p>
           </section>
         </div>
+        </Reveal>
 
+        <Reveal delay={0.08}>
         <div className="mb-6 grid gap-4 sm:grid-cols-2">
           <section aria-label="Your roadmap progress" className="card p-5">
             <div className="flex items-start justify-between gap-3">
@@ -373,6 +377,7 @@ export function DashboardPage() {
             </div>
           </section>
         </div>
+        </Reveal>
 
         {isLoading && (
           <>

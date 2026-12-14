@@ -68,7 +68,7 @@ export function OverviewStats({ applications, resumes, contacts }: OverviewStats
           transition={{ duration: 0.3, delay: i * 0.04 }}
           className="bg-surface"
         >
-          <Link to={tile.to} className="group block h-full p-5 transition-colors hover:bg-canvas">
+          <Link to={tile.to} className="group block h-full p-5 transition-colors duration-200 hover:bg-brand-50/70">
             <p className="text-xs font-medium text-muted">{tile.label}</p>
             <p
               className={`mt-2 text-[28px] leading-none font-semibold tracking-tight tabular-nums ${

@@ -93,7 +93,10 @@ body {
     @apply rounded-md px-3 py-1.5 text-xs;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white shadow-xs hover:bg-brand-700 active:bg-brand-800;
+    /* The one place green leads: a deep brand gradient (600→700, both
+       existing palette greens) with a green-tinted shadow and a quiet
+       1px lift on hover — present and confident, never loud. */
+    @apply bg-gradient-to-b from-brand-600 to-brand-700 text-white shadow-[0_1px_2px_rgb(10_79_46/0.35),0_4px_14px_-6px_rgb(10_79_46/0.45)] transition-[color,background-color,border-color,box-shadow,transform] duration-200 hover:from-brand-700 hover:to-brand-800 hover:shadow-[0_2px_4px_rgb(10_79_46/0.3),0_8px_20px_-6px_rgb(10_79_46/0.5)] hover:-translate-y-px active:from-brand-800 active:to-brand-800 active:translate-y-0;
   }
   .btn-secondary {
     @apply border border-line-strong bg-surface text-ink shadow-xs hover:bg-subtle;
@@ -116,7 +119,7 @@ body {
     @apply rounded-xl border border-line bg-surface shadow-card;
   }
   .card-interactive {
-    @apply transition-[box-shadow,transform,border-color] duration-200 ease-out hover:-translate-y-px hover:border-line-strong hover:shadow-lift;
+    @apply transition-[box-shadow,transform,border-color] duration-200 ease-out hover:-translate-y-px hover:border-brand-300 hover:shadow-lift;
   }
   .well {
     @apply rounded-lg border border-line bg-subtle;
@@ -186,6 +189,11 @@ body {
 }
 @keyframes shimmer {
   100% { transform: translateX(100%); }
+}
+
+::selection {
+  background: var(--color-brand-200);
+  color: var(--color-brand-900);
 }
 
 /* Faint dot grid used behind the landing hero — texture without color noise. */

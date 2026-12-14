@@ -133,14 +133,14 @@ function NavLink({ item, isActive }: { item: (typeof NAV_ITEMS)[number]; isActiv
       onFocus={() => prefetchRoute(item.to)}
       aria-current={isActive ? 'page' : undefined}
       className={`relative shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
-        isActive ? 'text-ink' : 'text-muted hover:text-ink'
+        isActive ? 'text-brand-800' : 'text-muted hover:text-ink'
       }`}
     >
       {isActive && (
         <motion.span
           layoutId="nav-pill"
           transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-          className="absolute inset-0 rounded-md bg-subtle ring-1 ring-inset ring-line"
+          className="absolute inset-0 rounded-md bg-brand-50 ring-1 ring-inset ring-brand-200"
         />
       )}
       <span className="relative">{item.label}</span>
