@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class StatusEventRead(BaseModel):
@@ -26,6 +26,7 @@ class ApplicationCreate(BaseModel):
     resume_id: int | None = None
     job_url: str | None = None
     location: str | None = None
+    deadline: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class ApplicationUpdate(BaseModel):
@@ -43,6 +44,7 @@ class ApplicationUpdate(BaseModel):
     resume_id: int | None = None
     job_url: str | None = None
     location: str | None = None
+    deadline: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class ApplicationRead(BaseModel):
@@ -63,6 +65,8 @@ class ApplicationRead(BaseModel):
     resume_id: int | None
     job_url: str | None
     location: str | None
+    deadline: str | None
+    last_synced_at: datetime | None
     source: str
     created_at: datetime
     updated_at: datetime

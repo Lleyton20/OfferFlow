@@ -14,6 +14,7 @@ from app.api.internal import router as internal_router
 from app.api.interviews import router as interviews_router
 from app.api.jobs import router as jobs_router
 from app.api.resumes import router as resumes_router
+from app.api.sync import router as sync_router
 from app.api.tokens import router as tokens_router
 from app.database import Base, SessionLocal, engine
 from app.services import job_scheduler
@@ -26,7 +27,16 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    # Migrations own the schema in production; create_all is a local-dev
+    # convenience. If the database is unreachable the process must still
+    # start so /health can report the problem instead of the whole service
+    # hanging with no response at all.
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception:
+        logging.getLogger(__name__).exception(
+            "Database unreachable at startup; API routes will fail until it recovers"
+        )
     stop_refresh = job_scheduler.start(SessionLocal)
     yield
     if stop_refresh is not None:
@@ -51,6 +61,7 @@ app.include_router(contacts_router)
 app.include_router(interviews_router)
 app.include_router(assistant_router)
 app.include_router(capture_router)
+app.include_router(sync_router)
 app.include_router(tokens_router)
 app.include_router(jobs_router)
 app.include_router(internal_router)
@@ -59,3 +70,24 @@ app.include_router(internal_router)
 @app.get("/")
 def root():
     return {"message": "OfferFlow API is running"}
+
+
+@app.get("/health")
+def health():
+    """Liveness probe for Render: answers without touching the database,
+    so a dead database shows up as a responding-but-degraded service
+    instead of a silent timeout. /health/db checks the database itself."""
+    return {"status": "ok"}
+
+
+@app.get("/health/db")
+def health_db():
+    from fastapi.responses import JSONResponse
+    from sqlalchemy import text
+
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "database unreachable"})
+    return {"status": "ok"}

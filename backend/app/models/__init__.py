@@ -5,6 +5,7 @@ from app.models.contact import Contact, ContactInteraction
 from app.models.interview import InterviewSession
 from app.models.job import JobInteraction, JobPosting
 from app.models.resume import Resume
+from app.models.sync import SyncEvent
 from app.models.user import User
 
 __all__ = [
@@ -18,5 +19,6 @@ __all__ = [
     "JobInteraction",
     "JobPosting",
     "Resume",
+    "SyncEvent",
     "User",
 ]

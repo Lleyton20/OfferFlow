@@ -32,6 +32,12 @@ class Application(Base):
     job_url: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
     location: Mapped[str | None] = mapped_column(String, nullable=True)
     source: Mapped[str] = mapped_column(String, nullable=False, default="manual")
+    # Next action deadline as an ISO date string (YYYY-MM-DD), e.g. an OA due date.
+    # Set by the user or by the sync engine when a producer reports one.
+    deadline: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Last time an automatic sync event (email, import, webhook, extension) touched
+    # this application. Null means it has only ever been edited by hand.
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
