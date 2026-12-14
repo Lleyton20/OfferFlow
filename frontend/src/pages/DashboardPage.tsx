@@ -10,7 +10,9 @@ import {
 } from '../api/applications'
 import { getContacts } from '../api/contacts'
 import { getRoadmapProgress } from '../api/ecosystem'
+import { getLiveStats, getNews } from '../api/intelligence'
 import { getResumes } from '../api/resumes'
+import { getMyContribution } from '../api/truth'
 import { AppHeader } from '../components/AppHeader'
 import { ApplicationBoard } from '../components/ApplicationBoard'
 import { ApplicationFormModal } from '../components/ApplicationFormModal'
@@ -57,6 +59,31 @@ export function DashboardPage() {
     queryKey: ['roadmap-progress'],
     queryFn: getRoadmapProgress,
   })
+  // Hub widgets: light and tolerant — if these fail, the cards show a quiet
+  // fallback instead of an error banner.
+  const { data: news } = useQuery({
+    queryKey: ['intelligence-news', 'all'],
+    queryFn: () => getNews(undefined, 30),
+    retry: false,
+    select: (data) => {
+      const weekAgo = Date.now() - 7 * 86_400_000
+      const thisWeek = data.items.filter(
+        (item) => new Date(item.published_at).getTime() >= weekAgo,
+      )
+      return { thisWeekCount: thisWeek.length, latest: thisWeek[0] ?? data.items[0] }
+    },
+  })
+  const { data: liveStats } = useQuery({
+    queryKey: ['intelligence-stats'],
+    queryFn: getLiveStats,
+    retry: false,
+  })
+  const { data: contribution } = useQuery({
+    queryKey: ['truth-my-contribution'],
+    queryFn: getMyContribution,
+    retry: false,
+  })
+  const latestNews = news?.latest
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['applications'] })
 
@@ -152,6 +179,92 @@ export function DashboardPage() {
             contacts={contacts ?? []}
           />
         )}
+
+        <div className="mb-6 grid gap-4 md:grid-cols-3">
+          <section aria-label="What changed this week" className="card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink">What changed this week</h2>
+              <Link to="/intelligence" className="link shrink-0 text-sm">
+                Intelligence <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            {news ? (
+              <>
+                <p className="mt-2 text-sm text-muted">
+                  <span className="font-medium text-ink">{news.thisWeekCount}</span> visa
+                  &amp; policy update{news.thisWeekCount === 1 ? '' : 's'} in the last 7
+                  days.
+                </p>
+                {latestNews && (
+                  <p className="mt-2 line-clamp-2 text-sm text-muted">
+                    Latest:{' '}
+                    <a
+                      href={latestNews.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="link"
+                    >
+                      {latestNews.title}
+                    </a>
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted">
+                Visa and policy changes that affect F-1 students, as they're published.
+              </p>
+            )}
+          </section>
+
+          <section aria-label="Live openings" className="card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink">Live openings</h2>
+              <Link to="/live" className="link shrink-0 text-sm">
+                View live <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            {liveStats ? (
+              <p className="mt-2 text-sm text-muted">
+                <span className="font-medium text-ink">{liveStats.openings_today}</span> new
+                openings today across {liveStats.sources_monitored} monitored sources, checked
+                about every minute.
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-muted">
+                Fresh postings from monitored company boards, checked about every minute.
+              </p>
+            )}
+          </section>
+
+          <section aria-label="Truth Engine contribution" className="card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink">Truth Engine</h2>
+              <Link to="/truth" className="link shrink-0 text-sm">
+                Explore <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            {contribution?.opted_in ? (
+              <p className="mt-2 text-sm text-muted">
+                You've contributed{' '}
+                <span className="font-medium text-ink">
+                  {contribution.outcomes_contributed}
+                </span>{' '}
+                anonymized outcomes.
+                {contribution.unlocked
+                  ? ' Company statistics are unlocked for you.'
+                  : ' Keep applying to unlock full company statistics.'}
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-muted">
+                See real response and offer rates by company.{' '}
+                <Link to="/settings" className="link">
+                  Opt in to share anonymously
+                </Link>{' '}
+                to help unlock them.
+              </p>
+            )}
+          </section>
+        </div>
 
         <div className="mb-6 grid gap-4 sm:grid-cols-2">
           <section aria-label="Your roadmap progress" className="card p-5">

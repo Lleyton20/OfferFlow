@@ -12,6 +12,7 @@ from app.models.housing import (
 from app.models.intelligence import AlertRule, NewsItem, Opportunity
 from app.models.interview import InterviewSession
 from app.models.job import JobInteraction, JobPosting
+from app.models.referrals import CptReport, ReferralPledge, ReferralRequest
 from app.models.resume import Resume
 from app.models.sync import SyncEvent
 from app.models.truth import OutcomeEvent, TruthConsent
@@ -27,6 +28,7 @@ __all__ = [
     "ConnectionRequest",
     "Contact",
     "ContactInteraction",
+    "CptReport",
     "HousingListing",
     "InterviewSession",
     "JobInteraction",
@@ -36,6 +38,8 @@ __all__ = [
     "NewsItem",
     "Opportunity",
     "OutcomeEvent",
+    "ReferralPledge",
+    "ReferralRequest",
     "Resume",
     "RoadmapProgress",
     "RoommateProfile",

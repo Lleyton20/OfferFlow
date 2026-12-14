@@ -23,6 +23,11 @@ const HousingPage = lazy(() => import('./pages/HousingPage').then((m) => ({ defa
 const ResumesPage = lazy(() => import('./pages/ResumesPage').then((m) => ({ default: m.ResumesPage })))
 const RoadmapsPage = lazy(() => import('./pages/RoadmapsPage').then((m) => ({ default: m.RoadmapsPage })))
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const IntelligencePage = lazy(() => import('./pages/IntelligencePage').then((m) => ({ default: m.IntelligencePage })))
+const LivePage = lazy(() => import('./pages/LivePage').then((m) => ({ default: m.LivePage })))
+const TruthPage = lazy(() => import('./pages/TruthPage').then((m) => ({ default: m.TruthPage })))
+const PrepPage = lazy(() => import('./pages/PrepPage').then((m) => ({ default: m.PrepPage })))
+const ReferralsPage = lazy(() => import('./pages/ReferralsPage').then((m) => ({ default: m.ReferralsPage })))
 
 function App() {
   const location = useLocation()
@@ -183,6 +188,66 @@ function App() {
             <ProtectedRoute>
               <PageFade>
                 <HousingPage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/intelligence"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <IntelligencePage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/live"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <LivePage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/truth"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <TruthPage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/truth/:company"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <TruthPage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/prep"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <PrepPage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/referrals"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <ReferralsPage />
               </PageFade>
             </ProtectedRoute>
           }

@@ -12,15 +12,18 @@ from app.api.assistant import router as assistant_router
 from app.api.auth import router as auth_router
 from app.api.capture import router as capture_router
 from app.api.contacts import router as contacts_router
-from app.api.stay_score import router as stay_score_router
-from app.api.housing import router as housing_router
 from app.api.ecosystem import router as ecosystem_router
+from app.api.housing import router as housing_router
+from app.api.intelligence import router as intelligence_router
 from app.api.internal import router as internal_router
 from app.api.interviews import router as interviews_router
 from app.api.jobs import router as jobs_router
+from app.api.referrals import router as referrals_router
 from app.api.resumes import router as resumes_router
+from app.api.stay_score import router as stay_score_router
 from app.api.sync import router as sync_router
 from app.api.tokens import router as tokens_router
+from app.api.truth import router as truth_router
 from app.database import Base, SessionLocal, engine
 from app.services import job_scheduler
 
@@ -125,6 +128,9 @@ app.include_router(sync_router)
 app.include_router(tokens_router)
 app.include_router(jobs_router)
 app.include_router(internal_router)
+app.include_router(referrals_router)
+app.include_router(truth_router)
+app.include_router(intelligence_router)
 app.include_router(stay_score_router)
 app.include_router(housing_router)
 app.include_router(ecosystem_router)

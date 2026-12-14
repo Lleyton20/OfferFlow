@@ -16,10 +16,26 @@ type NavKey =
   | 'analytics'
   | 'interviews'
   | 'assistant'
+  | 'roadmaps'
+  | 'community'
+  | 'housing'
+  | 'intelligence'
+  | 'live'
+  | 'truth'
+  | 'prep'
+  | 'referrals'
 
 const NAV_ITEMS: { key: NavKey; label: string; to: string }[] = [
   { key: 'dashboard', label: 'Dashboard', to: '/dashboard' },
   { key: 'discover', label: 'Discover', to: '/discover' },
+  { key: 'intelligence', label: 'Intelligence', to: '/intelligence' },
+  { key: 'live', label: 'Live', to: '/live' },
+  { key: 'truth', label: 'Truth', to: '/truth' },
+  { key: 'prep', label: 'Prep', to: '/prep' },
+  { key: 'referrals', label: 'Referrals', to: '/referrals' },
+  { key: 'roadmaps', label: 'Roadmaps', to: '/roadmaps' },
+  { key: 'community', label: 'Community', to: '/community' },
+  { key: 'housing', label: 'Housing', to: '/housing' },
   { key: 'history', label: 'History', to: '/history' },
   { key: 'resumes', label: 'Resumes', to: '/resumes' },
   { key: 'contacts', label: 'Contacts', to: '/contacts' },
@@ -36,10 +52,15 @@ export function AppHeader({ active }: { active: NavKey }) {
     <header className="sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur-md">
       <DemoBanner />
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-6 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-6">
-          <Logo to="/dashboard" />
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <div className="shrink-0">
+            <Logo to="/dashboard" />
+          </div>
 
-          <nav aria-label="Primary" className="hidden items-center lg:flex">
+          <nav
+            aria-label="Primary"
+            className="hidden min-w-0 flex-1 items-center overflow-x-auto lg:flex"
+          >
             {NAV_ITEMS.map((item) => (
               <NavLink key={item.key} item={item} isActive={item.key === active} />
             ))}

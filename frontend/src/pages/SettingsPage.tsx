@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { updatePreferences } from '../api/auth'
+import { describeApiError } from '../api/client'
 import { createToken, getTokens, revokeToken } from '../api/tokens'
+import { getTruthConsent, putTruthConsent, type TruthConsentInput } from '../api/truth'
 import { AppHeader } from '../components/AppHeader'
 import { KeywordEditor } from '../components/KeywordEditor'
 import { PageHeader } from '../components/PageHeader'
@@ -63,6 +65,176 @@ function NewTokenNotice({ token, onDone }: { token: CreatedApiToken; onDone: () 
         </p>
       </div>
     </motion.div>
+  )
+}
+
+function TruthSharingSection() {
+  const queryClient = useQueryClient()
+  const toast = useToast()
+  const consent = useQuery({
+    queryKey: ['truth-consent'],
+    queryFn: getTruthConsent,
+    retry: false,
+  })
+  // Local edits overlay the saved consent; null means "showing saved values".
+  const [edits, setEdits] = useState<TruthConsentInput | null>(null)
+  const form: TruthConsentInput = edits ?? {
+    opted_in: consent.data?.opted_in ?? false,
+    share_school_type: consent.data?.share_school_type ?? false,
+    share_f1: consent.data?.share_f1 ?? false,
+    school_type: consent.data?.school_type ?? null,
+    f1: consent.data?.f1 ?? null,
+  }
+  const setForm = setEdits
+
+  const save = useMutation({
+    mutationFn: putTruthConsent,
+    onSuccess: (saved) => {
+      setEdits(null)
+      queryClient.setQueryData(['truth-consent'], saved)
+      queryClient.invalidateQueries({ queryKey: ['truth-my-contribution'] })
+      toast.show(
+        saved.opted_in
+          ? `Sharing on — ${saved.outcomes_contributed} outcomes contributed`
+          : 'Sharing off — your contributed outcomes were deleted',
+      )
+    },
+    onError: (error) => toast.show(describeApiError(error), 'error'),
+  })
+
+  const dirty =
+    consent.data !== undefined &&
+    (form.opted_in !== consent.data.opted_in ||
+      form.share_school_type !== consent.data.share_school_type ||
+      form.share_f1 !== consent.data.share_f1 ||
+      form.school_type !== consent.data.school_type ||
+      form.f1 !== consent.data.f1)
+
+  return (
+    <Section
+      title="Truth Engine sharing"
+      description="Pool your application outcomes anonymously so students can see what really happens at each company."
+    >
+      <div className="space-y-4 text-sm text-muted">
+        <p>
+          When sharing is on, your application results (company, how far you got, timing) become
+          anonymous statistics. No name, email, or anything that identifies you is ever shown,
+          and a company's numbers stay hidden until at least 5 people have contributed. Turning
+          sharing off deletes your contributed outcomes immediately.
+        </p>
+        {consent.data?.opted_in && (
+          <p>
+            Currently contributing{' '}
+            <span className="font-medium text-ink">{consent.data.outcomes_contributed}</span>{' '}
+            outcomes.
+          </p>
+        )}
+        {consent.isError && (
+          <p role="alert" className="text-danger">
+            {describeApiError(consent.error)}
+          </p>
+        )}
+      </div>
+
+      <div className="mt-5 space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-ink">Share my outcomes anonymously</p>
+            <p className="text-xs text-muted">Opt in or out any time — opting out deletes them.</p>
+          </div>
+          <Switch
+            checked={form.opted_in}
+            onChange={(opted_in) => setForm({ ...form, opted_in })}
+            label="Share my outcomes anonymously"
+            disabled={consent.isLoading || save.isPending}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-ink">Include my school type</p>
+            <p className="text-xs text-muted">
+              A coarse label only (e.g. HBCU) — never your school's name.
+            </p>
+          </div>
+          <Switch
+            checked={form.share_school_type}
+            onChange={(share_school_type) =>
+              setForm({ ...form, share_school_type, school_type: share_school_type ? form.school_type : null })
+            }
+            label="Include my school type"
+            disabled={consent.isLoading || save.isPending}
+          />
+        </div>
+        {form.share_school_type && (
+          <div className="field">
+            <label className="label" htmlFor="truth-school-type">
+              School type
+            </label>
+            <select
+              id="truth-school-type"
+              value={form.school_type ?? ''}
+              onChange={(e) => setForm({ ...form, school_type: e.target.value || null })}
+              className="input sm:max-w-xs"
+            >
+              <option value="">Choose…</option>
+              <option value="hbcu">HBCU</option>
+              <option value="hsi">HSI</option>
+              <option value="community_college">Community college</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-ink">Include my F-1 status</p>
+            <p className="text-xs text-muted">
+              Powers the F-1 interview rate — also hidden until 5+ F-1 students contribute.
+            </p>
+          </div>
+          <Switch
+            checked={form.share_f1}
+            onChange={(share_f1) => setForm({ ...form, share_f1, f1: share_f1 ? form.f1 : null })}
+            label="Include my F-1 status"
+            disabled={consent.isLoading || save.isPending}
+          />
+        </div>
+        {form.share_f1 && (
+          <div className="field">
+            <label className="label" htmlFor="truth-f1">
+              Are you on an F-1 visa?
+            </label>
+            <select
+              id="truth-f1"
+              value={form.f1 === null ? '' : String(form.f1)}
+              onChange={(e) =>
+                setForm({ ...form, f1: e.target.value === '' ? null : e.target.value === 'true' })
+              }
+              className="input sm:max-w-xs"
+            >
+              <option value="">Choose…</option>
+              <option value="true">Yes, F-1</option>
+              <option value="false">No</option>
+            </select>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => save.mutate(form)}
+          disabled={!dirty || save.isPending || consent.isLoading}
+          className="btn btn-primary"
+        >
+          {save.isPending ? 'Saving…' : 'Save sharing choices'}
+        </button>
+        {!form.opted_in && consent.data?.opted_in && (
+          <p className="text-xs text-warning">
+            Saving with sharing off deletes your contributed outcomes right away.
+          </p>
+        )}
+      </div>
+    </Section>
   )
 }
 
@@ -241,6 +413,8 @@ export function SettingsPage() {
               <p className="hint mt-2">Roles, skills or industries. Recommendations also learn from your resume.</p>
             </div>
           </Section>
+
+          <TruthSharingSection />
         </div>
       </main>
     </div>

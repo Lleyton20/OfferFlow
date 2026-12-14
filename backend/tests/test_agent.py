@@ -330,6 +330,7 @@ def test_tools_endpoints(auth_client):
         "draft_followup",
         "suggest_next_actions",
         "get_roadmap_progress",
+        "get_visa_news",
     }
 
     auth_client.post(

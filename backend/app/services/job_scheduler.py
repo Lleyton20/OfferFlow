@@ -19,7 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.job import JobPosting
-from app.services import demo_service, job_service
+from app.services import demo_service, intelligence_service, job_service
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +43,11 @@ def refresh_if_stale(session_factory: Callable[[], Session], now: datetime | Non
             return False
         stats = job_service.refresh_jobs(db)
         purged = demo_service.purge_expired_demos(db)
+        try:
+            intelligence_service.refresh_news_if_stale(db)
+            intelligence_service.seed_opportunities(db)
+        except Exception:
+            logger.exception("Intelligence refresh failed")
     logger.info(
         "Job refresh: %d added, %d updated, %d closed; %d expired demos removed",
         stats.added,
