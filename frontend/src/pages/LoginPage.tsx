@@ -7,7 +7,7 @@ import { FormError } from '../components/FormError'
 import { useAuth } from '../context/useAuth'
 
 export function LoginPage() {
-  const { login } = useAuth()
+  const { login, sessionNotice } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -41,6 +41,15 @@ export function LoginPage() {
         </>
       }
     >
+      {sessionNotice && (
+        <p
+          role="status"
+          className="mt-6 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-700"
+        >
+          {sessionNotice}
+        </p>
+      )}
+
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <label className="field">
           <span className="label">Email</span>

@@ -17,6 +17,7 @@ import { EmptyState } from '../components/EmptyState'
 import { OverviewStats } from '../components/OverviewStats'
 import { PageHeader } from '../components/PageHeader'
 import { BoardSkeleton, Skeleton } from '../components/Skeleton'
+import { describeApiError, isUnauthorized } from '../api/client'
 import { useToast } from '../components/useToast'
 import { useAuth } from '../context/useAuth'
 import { isBirthdayToday } from '../lib/birthday'
@@ -139,9 +140,9 @@ export function DashboardPage() {
             <BoardSkeleton />
           </>
         )}
-        {isError && (
+        {isError && !isUnauthorized(error) && (
           <div className="rounded-lg border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger">
-            Couldn&apos;t reach the API: {(error as Error).message}
+            {describeApiError(error)}
           </div>
         )}
         {applications && applications.length === 0 && (

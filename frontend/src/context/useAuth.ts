@@ -6,6 +6,7 @@ export interface AuthContextValue {
   user: User | null
   isLoading: boolean
   authError: string | null
+  sessionNotice: string | null
   retryAuth: () => void
   login: (email: string, password: string) => Promise<void>
   register: (data: RegisterData) => Promise<void>
