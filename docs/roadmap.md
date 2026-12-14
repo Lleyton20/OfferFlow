@@ -102,3 +102,19 @@ Application Tracking System
       deploy revealed that every prior phase's "just recreate the local
       SQLite file" schema-change approach silently breaks on the live
       Postgres database, which doesn't get wiped between deploys
+
+## Automatic Sync + Agent Tools ✅ done
+- [x] Sync engine — one dedupe/merge/transition/idempotency path for every
+      producer (email paste, CSV/JSON import, sync API, extension capture
+      rules shared), forward-only status transitions, terminal Offer/Rejected,
+      audit log. See [sync.md](sync.md).
+- [x] Deterministic recruiting-email parser (confirmation / OA / interview /
+      offer / rejection) with confidence + matched signals; unknown fields
+      stay empty, never invented.
+- [x] Application deadlines + last-synced timestamps (migration 0005).
+- [x] Agent tool layer (pipeline, deadlines, next actions, follow-up drafts)
+      with Anthropic tool calling when a key is configured and a deterministic
+      agent otherwise — demo accounts included, guardrail against inventing
+      untracked applications.
+- [ ] Gmail connector (OAuth `gmail.readonly`, History API) feeding the sync
+      engine — designed in sync.md, not yet implemented.

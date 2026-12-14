@@ -64,6 +64,37 @@ location, full job description and any recruiters or hiring managers the posting
 lists. Duplicates are detected by job URL and by company and role. See
 [extension/README.md](extension/README.md).
 
+### Automatic Application Sync
+
+Your board updates itself as your search moves. Paste a recruiting email
+(confirmation, OA invite, interview invite, offer, rejection) and OfferFlow
+parses it deterministically — company, role, stage, deadline — then merges it
+into the right application instead of creating a duplicate. CSV/JSON imports
+and a sync API (`POST /sync/events`, idempotency keys, personal access token
+auth) feed the same engine, so the browser extension, imports, and future
+mailbox connectors all share one set of rules: dedupe by job URL or
+company + role, gap-fill only (sync never overwrites what you typed), status
+moves forward only (a stale event can't drag an application backwards;
+Offer/Rejected are terminal), and every event lands in an audit log
+(`GET /sync/log`). Design and the planned Gmail connector (OAuth, not
+scraping) are documented in [docs/sync.md](docs/sync.md).
+
+Try it without an account or API key:
+
+```bash
+cd backend && python scripts/demo_sync_agent.py
+```
+
+### In-App Agent
+
+The assistant answers from your actual tracked data through tools —
+pipeline summary, deadlines, next actions, follow-up drafts — citing the
+real company, role, status, and dates. With an Anthropic key it runs as an
+LLM agent calling those same tools; without one (or in demo accounts) a
+deterministic agent answers the same questions from the same data. Either
+way it never invents an application: ask about a company you aren't
+tracking and it says so, then lists what you are tracking.
+
 ### Job Discovery & Alerts
 
 Every 6 hours OfferFlow pulls fresh internships, new-grad roles and fellowships
