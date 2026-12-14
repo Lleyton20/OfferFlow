@@ -13,6 +13,7 @@ from app.models.housing import (
 from app.models.intelligence import AlertRule, NewsItem, Opportunity
 from app.models.interview import InterviewSession
 from app.models.job import JobInteraction, JobPosting
+from app.models.outcomes import OutcomeWin
 from app.models.referrals import CptReport, ReferralPledge, ReferralRequest
 from app.models.resume import Resume
 from app.models.sync import SyncEvent
@@ -40,6 +41,7 @@ __all__ = [
     "NewsItem",
     "Opportunity",
     "OutcomeEvent",
+    "OutcomeWin",
     "ReferralPledge",
     "ReferralRequest",
     "Resume",

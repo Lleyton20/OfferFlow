@@ -29,6 +29,7 @@ const LivePage = lazy(() => import('./pages/LivePage').then((m) => ({ default: m
 const TruthPage = lazy(() => import('./pages/TruthPage').then((m) => ({ default: m.TruthPage })))
 const PrepPage = lazy(() => import('./pages/PrepPage').then((m) => ({ default: m.PrepPage })))
 const ReferralsPage = lazy(() => import('./pages/ReferralsPage').then((m) => ({ default: m.ReferralsPage })))
+const OutcomesPage = lazy(() => import('./pages/OutcomesPage').then((m) => ({ default: m.OutcomesPage })))
 
 function App() {
   const location = useLocation()
@@ -271,6 +272,14 @@ function App() {
                 <SettingsPage />
               </PageFade>
             </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/outcomes"
+          element={
+            <PageFade>
+              <OutcomesPage />
+            </PageFade>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

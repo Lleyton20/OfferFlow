@@ -25,6 +25,7 @@ type NavKey =
   | 'truth'
   | 'prep'
   | 'referrals'
+  | 'outcomes'
 
 const NAV_ITEMS: { key: NavKey; label: string; to: string }[] = [
   { key: 'dashboard', label: 'Dashboard', to: '/dashboard' },
@@ -35,6 +36,7 @@ const NAV_ITEMS: { key: NavKey; label: string; to: string }[] = [
   { key: 'truth', label: 'Truth', to: '/truth' },
   { key: 'prep', label: 'Prep', to: '/prep' },
   { key: 'referrals', label: 'Referrals', to: '/referrals' },
+  { key: 'outcomes', label: 'Outcomes', to: '/outcomes' },
   { key: 'roadmaps', label: 'Roadmaps', to: '/roadmaps' },
   { key: 'community', label: 'Community', to: '/community' },
   { key: 'housing', label: 'Housing', to: '/housing' },

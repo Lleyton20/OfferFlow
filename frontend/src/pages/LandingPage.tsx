@@ -1,10 +1,13 @@
+import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { getOutcomes } from '../api/outcomes'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { DemoButton } from '../components/DemoButton'
 import { LiveTicker } from '../components/LiveTicker'
 import { Logo, LogoMark } from '../components/Logo'
+import { OutcomeWinCard } from '../components/OutcomeWinCard'
 import { StayScoreSearch } from '../components/StayScoreSearch'
 import { STATUS_COLORS } from '../lib/statusColors'
 import { APPLICATION_STATUSES } from '../types/application'
@@ -560,6 +563,67 @@ function Showcase({
   )
 }
 
+/** Latest real wins from the public wall. Until students post, this is an
+ * honest empty state — no invented outcomes, ever. */
+function OutcomesTeaser() {
+  const wall = useQuery({
+    queryKey: ['outcomes', 'teaser'],
+    queryFn: () => getOutcomes(3),
+    retry: false,
+  })
+  const wins = wall.data?.items ?? []
+
+  if (wins.length === 0) {
+    return (
+      <motion.div
+        {...fadeUp}
+        className="rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-12 text-center sm:px-12"
+      >
+        <p className="eyebrow text-brand-700">Outcomes</p>
+        <h2 id="outcomes-heading" className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          Be the first win on the wall
+        </h2>
+        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted">
+          We are not posting numbers we don’t have yet. As students land offers, their
+          outcomes will appear here — with their permission, and only once they are real.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Link to="/outcomes" className="btn btn-primary">
+            Visit the outcomes wall
+          </Link>
+        </div>
+        <p className="mt-6 text-sm font-medium text-ink-soft">
+          Built for students in CodePath · ColorStack · NSBE · MLH
+        </p>
+      </motion.div>
+    )
+  }
+
+  return (
+    <div>
+      <motion.div {...fadeUp} className="mx-auto max-w-2xl text-center">
+        <p className="eyebrow text-brand-700">Outcomes</p>
+        <h2 id="outcomes-heading" className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          Wins shared by students
+        </h2>
+        <p className="mt-4 text-base leading-relaxed text-muted">
+          Posted by the students who landed them — with their permission, in their words.
+        </p>
+      </motion.div>
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {wins.map((win) => (
+          <OutcomeWinCard key={win.id} win={win} />
+        ))}
+      </div>
+      <div className="mt-8 text-center">
+        <Link to="/outcomes" className="btn btn-secondary">
+          See the full wall
+        </Link>
+      </div>
+    </div>
+  )
+}
+
 export function LandingPage() {
   const heroRef = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] })
@@ -778,23 +842,7 @@ export function LandingPage() {
         </section>
 
         <section aria-labelledby="outcomes-heading" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-          <motion.div
-            {...fadeUp}
-            className="rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-12 text-center sm:px-12"
-          >
-            <p className="eyebrow text-brand-700">Outcomes</p>
-            <h2 id="outcomes-heading" className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              Outcomes wall launching with founding cohort
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted">
-              We are not posting numbers we don’t have yet. As founding-cohort students land
-              offers, their outcomes will appear here — with their permission, and only once
-              they are real.
-            </p>
-            <p className="mt-6 text-sm font-medium text-ink-soft">
-              Built for students in CodePath · ColorStack · NSBE · MLH
-            </p>
-          </motion.div>
+          <OutcomesTeaser />
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">

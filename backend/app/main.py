@@ -19,6 +19,7 @@ from app.api.intelligence import router as intelligence_router
 from app.api.internal import router as internal_router
 from app.api.interviews import router as interviews_router
 from app.api.jobs import router as jobs_router
+from app.api.outcomes import router as outcomes_router
 from app.api.referrals import router as referrals_router
 from app.api.resumes import router as resumes_router
 from app.api.stay_score import router as stay_score_router
@@ -136,6 +137,7 @@ app.include_router(stay_score_router)
 app.include_router(housing_router)
 app.include_router(ecosystem_router)
 app.include_router(flow_router)
+app.include_router(outcomes_router)
 
 
 @app.get("/")
