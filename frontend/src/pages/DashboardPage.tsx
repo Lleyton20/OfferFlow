@@ -180,7 +180,7 @@ export function DashboardPage() {
           />
         )}
 
-        <div className="mb-6 grid gap-4 md:grid-cols-3">
+        <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <section aria-label="What changed this week" className="card p-5">
             <div className="flex items-start justify-between gap-3">
               <h2 className="text-sm font-semibold text-ink">What changed this week</h2>
@@ -263,6 +263,19 @@ export function DashboardPage() {
                 to help unlock them.
               </p>
             )}
+          </section>
+
+          <section aria-label="Sync your applications" className="card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink">Sync</h2>
+              <Link to="/sync" className="link shrink-0 text-sm">
+                Open sync <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              Paste a recruiting email or import a CSV/JSON file and your board updates itself —
+              with a preview first and an activity log of every change.
+            </p>
           </section>
         </div>
 

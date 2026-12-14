@@ -30,6 +30,7 @@ const TruthPage = lazy(() => import('./pages/TruthPage').then((m) => ({ default:
 const PrepPage = lazy(() => import('./pages/PrepPage').then((m) => ({ default: m.PrepPage })))
 const ReferralsPage = lazy(() => import('./pages/ReferralsPage').then((m) => ({ default: m.ReferralsPage })))
 const OutcomesPage = lazy(() => import('./pages/OutcomesPage').then((m) => ({ default: m.OutcomesPage })))
+const SyncPage = lazy(() => import('./pages/SyncPage').then((m) => ({ default: m.SyncPage })))
 
 function App() {
   const location = useLocation()
@@ -270,6 +271,16 @@ function App() {
             <ProtectedRoute>
               <PageFade>
                 <SettingsPage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sync"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <SyncPage />
               </PageFade>
             </ProtectedRoute>
           }
