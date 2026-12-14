@@ -21,6 +21,7 @@ from app.models.resume import Resume
 from app.models.user import User
 from app.services import job_sources
 from app.services.capture_service import normalize_job_url
+from app.services.sponsorship import SponsorshipResult, classify_posting
 
 logger = logging.getLogger(__name__)
 
@@ -159,6 +160,7 @@ class Recommendation:
     score: float
     reasons: list[str]
     state: str | None = None
+    sponsorship: SponsorshipResult | None = None
 
 
 def _skills_in(text: str) -> set[str]:
@@ -325,6 +327,7 @@ class JobFeatures:
     haystack: str
     role_words: frozenset[str]
     skills: frozenset[str]
+    sponsorship: SponsorshipResult
 
 
 # Postings change only on refresh (every 6 hours), so extracting skills from each
@@ -333,7 +336,11 @@ _features: dict[int, JobFeatures] = {}
 
 
 def extract_features(
-    title: str, category: str | None, description: str | None, version: datetime
+    company: str,
+    title: str,
+    category: str | None,
+    description: str | None,
+    version: datetime,
 ) -> JobFeatures:
     haystack = " ".join(filter(None, [title, category, description]))
     return JobFeatures(
@@ -341,6 +348,9 @@ def extract_features(
         haystack=haystack.lower(),
         role_words=frozenset(_role_words(title)),
         skills=frozenset(_skills_in(haystack)),
+        # Classified here, while the (deferred) description is already in
+        # hand, so recommendations never re-fetch it just for the badge.
+        sponsorship=classify_posting(company, title, description),
     )
 
 
@@ -357,7 +367,7 @@ def _features_for(db: Session, jobs: list[JobPosting]) -> dict[int, JobFeatures]
         descriptions = {job_id: description for job_id, description in rows}
         for job in missing:
             _features[job.id] = extract_features(
-                job.title, job.category, descriptions.get(job.id), job.last_seen_at
+                job.company, job.title, job.category, descriptions.get(job.id), job.last_seen_at
             )
     return {j.id: _features[j.id] for j in jobs}
 
@@ -402,6 +412,7 @@ def recommend(
     job_type: str | None = None,
     limit: int = 30,
     since: datetime | None = None,
+    f1_cpt_only: bool = False,
 ) -> list[Recommendation]:
     profile = build_profile(db, user)
     now = datetime.now(timezone.utc)
@@ -433,13 +444,20 @@ def recommend(
             or (job.company.lower(), job.title.lower()) in profile.applied
         ):
             continue
+        sponsorship = features[job.id].sponsorship
+        if f1_cpt_only and not sponsorship.f1_cpt_open:
+            continue
         score, reasons = score_job(job, features[job.id], profile, now)
         # With nothing to personalize on yet, recency alone ranks a useful starter list.
         if has_signal and score < 3:
             continue
         ranked.append(
             Recommendation(
-                job=job, score=round(score, 2), reasons=reasons, state=interactions.get(job.id)
+                job=job,
+                score=round(score, 2),
+                reasons=reasons,
+                state=interactions.get(job.id),
+                sponsorship=sponsorship,
             )
         )
 
@@ -488,6 +506,53 @@ def set_interaction(db: Session, user_id: int, job_id: int, state: str | None) -
     return True
 
 
+def sponsorship_for_jobs(db: Session, jobs: list[JobPosting]) -> dict[int, SponsorshipResult]:
+    """Classifies postings outside the recommendation path (e.g. saved jobs),
+    fetching every description in one bulk query rather than per job."""
+    if not jobs:
+        return {}
+    descriptions = dict(
+        db.execute(
+            select(JobPosting.id, JobPosting.description).where(
+                JobPosting.id.in_([job.id for job in jobs])
+            )
+        ).all()
+    )
+    return {
+        job.id: classify_posting(job.company, job.title, descriptions.get(job.id)) for job in jobs
+    }
+
+
+# Sponsorship counts over all active postings, cached until the active set
+# changes. A refresh bumps last_seen_at on every posting it re-sees and
+# deactivations change the count, so (count, max id, max last_seen_at) is a
+# sound invalidation key; classification then runs at most once per refresh
+# instead of on every stats request.
+_sponsorship_counts_cache: dict[tuple, dict[str, int]] = {}
+
+
+def _sponsorship_counts(db: Session) -> dict[str, int]:
+    active = JobPosting.is_active.is_(True)
+    count, max_id, max_seen = db.execute(
+        select(func.count(), func.max(JobPosting.id), func.max(JobPosting.last_seen_at)).where(
+            active
+        )
+    ).one()
+    key = (count, max_id, max_seen)
+    cached = _sponsorship_counts_cache.get(key)
+    if cached is not None:
+        return cached
+    counts = {"excluded": 0, "friendly": 0, "h1b_history": 0, "unstated": 0}
+    rows = db.execute(
+        select(JobPosting.company, JobPosting.title, JobPosting.description).where(active)
+    )
+    for company, title, description in rows:
+        counts[classify_posting(company, title, description).status] += 1
+    _sponsorship_counts_cache.clear()
+    _sponsorship_counts_cache[key] = counts
+    return counts
+
+
 def discovery_stats(db: Session) -> dict:
     active = JobPosting.is_active.is_(True)
     week_ago = datetime.now(timezone.utc) - timedelta(days=7)
@@ -508,6 +573,7 @@ def discovery_stats(db: Session) -> dict:
         "new_this_week": new_this_week or 0,
         "by_type": by_type,
         "last_refreshed_at": last_seen,
+        "sponsorship": _sponsorship_counts(db),
     }
 
 

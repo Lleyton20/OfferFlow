@@ -27,6 +27,7 @@ function toFormState(initial?: Application): ApplicationInput {
     resume_id: initial?.resume_id ?? null,
     job_url: initial?.job_url ?? '',
     location: initial?.location ?? '',
+    deadline: initial?.deadline ?? '',
   }
 }
 
@@ -50,6 +51,7 @@ export function ApplicationFormModal({
       notes: form.notes || null,
       job_url: form.job_url || null,
       location: form.location || null,
+      deadline: form.deadline || null,
       strengths: strengthsInput
         .split(',')
         .map((s) => s.trim())
@@ -133,6 +135,16 @@ export function ApplicationFormModal({
               />
             </label>
           </div>
+
+          <label className="field label">
+            Next deadline (OA, interview, decision)
+            <input
+              type="date"
+              className="input"
+              value={form.deadline ?? ''}
+              onChange={(e) => setForm({ ...form, deadline: e.target.value })}
+            />
+          </label>
 
           <label className="field label">
             Contact person

@@ -1,0 +1,488 @@
+{
+  "source": "curated seed \u2014 verify on posting",
+  "note": "Curated seed of major employers known to sponsor H-1B visas. Approval counts are unknown (null), not zero. A company match is history, not a promise for a specific posting \u2014 always verify on the posting. Replace with USCIS H-1B Employer Data Hub figures via backend/scripts/import_uscis_h1b.py.",
+  "employers": [
+    {
+      "company": "Amazon",
+      "aliases": [
+        "Amazon.com",
+        "Amazon Web Services",
+        "AWS"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Microsoft",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Google",
+      "aliases": [
+        "Alphabet",
+        "Google LLC",
+        "Google Cloud"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Meta",
+      "aliases": [
+        "Meta Platforms",
+        "Facebook"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Apple",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "NVIDIA",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Salesforce",
+      "aliases": [
+        "Salesforce.com"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Adobe",
+      "aliases": [
+        "Adobe Systems"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Oracle",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "IBM",
+      "aliases": [
+        "International Business Machines"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Intel",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Cisco",
+      "aliases": [
+        "Cisco Systems"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Netflix",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Uber",
+      "aliases": [
+        "Uber Technologies"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Airbnb",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Stripe",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Datadog",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Snowflake",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Atlassian",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "LinkedIn",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Workday",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "ServiceNow",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Intuit",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "PayPal",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Goldman Sachs",
+      "aliases": [
+        "The Goldman Sachs Group"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "JPMorgan Chase",
+      "aliases": [
+        "JPMorgan",
+        "JP Morgan",
+        "J.P. Morgan"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Bloomberg",
+      "aliases": [
+        "Bloomberg L.P."
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Capital One",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "OpenAI",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Anthropic",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "DoorDash",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Lyft",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Pinterest",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Snap",
+      "aliases": [
+        "Snapchat"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Spotify",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Block",
+      "aliases": [
+        "Square"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Coinbase",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Robinhood",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Dell",
+      "aliases": [
+        "Dell Technologies"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "HP",
+      "aliases": [
+        "Hewlett Packard",
+        "HP Inc"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "SAP",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Qualcomm",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Texas Instruments",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Applied Materials",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Micron",
+      "aliases": [
+        "Micron Technology"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Tesla",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Walmart",
+      "aliases": [
+        "Walmart Global Tech"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "American Express",
+      "aliases": [
+        "Amex"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Morgan Stanley",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Bank of America",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Citigroup",
+      "aliases": [
+        "Citi"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Wells Fargo",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Deloitte",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Accenture",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "EY",
+      "aliases": [
+        "Ernst & Young",
+        "Ernst and Young"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "PwC",
+      "aliases": [
+        "PricewaterhouseCoopers"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "KPMG",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Palantir",
+      "aliases": [
+        "Palantir Technologies"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "VMware",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "Broadcom",
+      "aliases": [],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    },
+    {
+      "company": "AMD",
+      "aliases": [
+        "Advanced Micro Devices"
+      ],
+      "approvals": null,
+      "year": null,
+      "source": "curated seed \u2014 verify on posting"
+    }
+  ]
+}

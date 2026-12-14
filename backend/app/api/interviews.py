@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, get_full_account
 from app.database import get_db
 from app.models.user import User
+from app.rate_limit import ai_limiter
 from app.schemas.interview import (
     InterviewSessionCreate,
     InterviewSessionRead,
@@ -81,6 +82,7 @@ def generate_questions(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_full_account),
 ):
+    ai_limiter.check(str(current_user.id))
     session = _get_session_or_404(db, current_user.id, session_id)
 
     role = session.title

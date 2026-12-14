@@ -31,6 +31,30 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'saved', label: 'Saved' },
 ]
 
+const SPONSORSHIP_CHIP: Record<string, string> = {
+  excluded: 'chip chip-danger',
+  friendly: 'chip chip-brand',
+  h1b_history: 'chip chip-brand',
+  unstated: 'chip chip-neutral',
+}
+
+function SponsorshipBadge({ job }: { job: JobPosting }) {
+  const sponsorship = job.sponsorship
+  if (!sponsorship) return null
+  return (
+    <span
+      className={SPONSORSHIP_CHIP[sponsorship.status] ?? 'chip chip-neutral'}
+      title={
+        sponsorship.evidence
+          ? `Evidence: “${sponsorship.evidence}” — always verify on the posting.`
+          : 'The posting does not mention sponsorship — verify before applying.'
+      }
+    >
+      {sponsorship.label}
+    </span>
+  )
+}
+
 function CompanyMark({ company }: { company: string }) {
   return (
     <span
@@ -81,6 +105,7 @@ function JobCard({ job, reasons = [], saved, index, onToggleSave, onDismiss }: J
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           <span className="chip chip-neutral">{JOB_TYPE_LABELS[job.job_type]}</span>
+          <SponsorshipBadge job={job} />
           {job.tags.slice(0, 2).map((tag) => (
             <span key={tag} className="chip chip-neutral">
               {tag}
@@ -116,11 +141,12 @@ export function DiscoverPage() {
   const queryClient = useQueryClient()
   const toast = useToast()
   const [tab, setTab] = useState<Tab>('for-you')
+  const [f1CptOnly, setF1CptOnly] = useState(false)
 
   const jobType = tab === 'for-you' || tab === 'saved' ? undefined : tab
   const recommendations = useQuery({
-    queryKey: ['recommendations', jobType ?? 'all'],
-    queryFn: () => getRecommendations(jobType),
+    queryKey: ['recommendations', jobType ?? 'all', f1CptOnly],
+    queryFn: () => getRecommendations(jobType, f1CptOnly),
     enabled: tab !== 'saved',
   })
   const saved = useQuery({ queryKey: ['saved-jobs'], queryFn: getSavedJobs })
@@ -164,7 +190,9 @@ export function DiscoverPage() {
   const isLoading = tab === 'saved' ? saved.isLoading : recommendations.isLoading
   const items: { job: JobPosting; reasons: string[] }[] =
     tab === 'saved'
-      ? (saved.data ?? []).map((job) => ({ job, reasons: [] }))
+      ? (saved.data ?? [])
+          .filter((job) => !f1CptOnly || job.sponsorship?.f1_cpt_open !== false)
+          .map((job) => ({ job, reasons: [] }))
       : (recommendations.data ?? []).map((r) => ({ job: r.job, reasons: r.reasons }))
 
   return (
@@ -208,6 +236,31 @@ export function DiscoverPage() {
           </div>
         </section>
 
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+            <input
+              type="checkbox"
+              checked={f1CptOnly}
+              onChange={(e) => setF1CptOnly(e.target.checked)}
+              className="h-4 w-4 rounded border-line-strong accent-brand-600"
+            />
+            Only F-1/CPT-open roles
+            <span className="font-normal text-muted">
+              Hides postings that explicitly exclude sponsorship
+              {stats.data?.sponsorship
+                ? ` (${stats.data.sponsorship.excluded} excluded of ${stats.data.active} tracked)`
+                : ''}
+            </span>
+          </label>
+          {stats.data?.sponsorship && (
+            <p className="text-xs text-muted">
+              {stats.data.sponsorship.friendly} mention sponsorship ·{' '}
+              {stats.data.sponsorship.h1b_history} at known H-1B sponsors ·{' '}
+              {stats.data.sponsorship.unstated} unstated
+            </p>
+          )}
+        </div>
+
         <div
           className="mb-5 flex gap-1 overflow-x-auto rounded-lg bg-subtle p-1 sm:inline-flex"
           role="tablist"
@@ -243,7 +296,9 @@ export function DiscoverPage() {
               tab === 'saved'
                 ? 'Save openings here to come back to them later.'
                 : stats.data?.active
-                  ? 'Try adding a few interests above, or check another tab.'
+                  ? f1CptOnly
+                    ? 'No F-1/CPT-open matches here — try another tab or add interests above.'
+                    : 'Try adding a few interests above, or check another tab.'
                   : 'Openings appear after the first job refresh runs.'
             }
           />

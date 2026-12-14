@@ -3,7 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { DemoButton } from '../components/DemoButton'
+import { LiveTicker } from '../components/LiveTicker'
 import { Logo, LogoMark } from '../components/Logo'
+import { StayScoreSearch } from '../components/StayScoreSearch'
 import { STATUS_COLORS } from '../lib/statusColors'
 import { APPLICATION_STATUSES } from '../types/application'
 
@@ -36,7 +38,7 @@ const FEATURES = [
   {
     title: 'Fresh roles, found for you',
     description:
-      'New internships, new-grad roles and fellowships from company job boards, ranked against your resume, with alerts by email.',
+      'New internships, new-grad roles and fellowships ranked against your resume — with sponsorship badges and an F-1/CPT-open filter, so international students never waste an application on a posting that excludes them.',
     icon: (
       <>
         <circle cx="9" cy="9" r="5.5" />
@@ -94,10 +96,19 @@ const FEATURES = [
   },
 ]
 
-const STEPS = [
-  { title: 'Log every application', body: 'Company, role, date and status, captured in seconds.' },
-  { title: 'Keep your network warm', body: 'Follow-up reminders for every recruiter and referral.' },
-  { title: 'Sharpen each resume', body: 'ATS scoring and tailored feedback against every posting.' },
+const FLOW_STEPS = [
+  {
+    title: 'Finds',
+    body: 'Flow watches live sources for fresh F-1-open internships and scores each company by whether it sponsors students like you.',
+  },
+  {
+    title: 'Prepares',
+    body: 'It tailors your resume to the posting, drafts answers from your real experience, and checks the work-authorization wording before you spend an application.',
+  },
+  {
+    title: 'You approve',
+    body: 'You review everything Flow prepared. Nothing is submitted until you say go — you stay in control of every application.',
+  },
 ]
 
 const PREVIEW_STAGES = ['Applied', 'Recruiter Screen', 'Final Round', 'Offer'] as const
@@ -414,6 +425,89 @@ function DiscoverDemo() {
   )
 }
 
+/** Flow, the application agent: Finds → Prepares → You approve, with a sample approval card. */
+function FlowAgentDemo() {
+  const [approved, setApproved] = useState(false)
+
+  return (
+    <div>
+      <ol className="grid gap-4 md:grid-cols-3">
+        {FLOW_STEPS.map((step, i) => (
+          <motion.li
+            key={step.title}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-60px' }}
+            transition={{ duration: 0.55, delay: i * 0.12, ease: EASE }}
+            className="relative rounded-2xl border border-line bg-surface p-6 text-left shadow-card"
+          >
+            <span className="font-mono text-xs font-medium text-brand-700">0{i + 1}</span>
+            <h3 className="mt-2 text-lg font-semibold text-ink">{step.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
+            {i < FLOW_STEPS.length - 1 && (
+              <span
+                className="absolute top-1/2 -right-3.5 z-10 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700 ring-1 ring-brand-200 md:flex"
+                aria-hidden="true"
+              >
+                →
+              </span>
+            )}
+          </motion.li>
+        ))}
+      </ol>
+
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-60px' }}
+        transition={{ duration: 0.6, delay: 0.15, ease: EASE }}
+        className="mx-auto mt-8 max-w-xl rounded-2xl border border-line bg-surface p-5 text-left shadow-overlay sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-ink">Ready for your approval</p>
+          <span className="chip chip-warning">Sample</span>
+        </div>
+        <p className="mt-1 text-xs text-muted">
+          Sample approval card — an example of what Flow prepares, not a real application.
+        </p>
+        <div className="mt-4 rounded-xl bg-subtle px-4 py-3">
+          <p className="text-sm font-semibold text-ink">Example Co · Software Engineer Intern</p>
+          <p className="mt-0.5 text-xs text-muted">Summer 2027 · F-1/CPT-open posting · Stay Score checked</p>
+        </div>
+        <ul className="mt-4 space-y-2 text-sm text-ink-soft">
+          {[
+            'Resume tailored to this posting',
+            'Application answers drafted from your experience',
+            'Sponsorship wording verified on the posting',
+          ].map((item) => (
+            <li key={item} className="flex gap-2.5">
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-700 ring-1 ring-brand-200">
+                ✓
+              </span>
+              {item}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setApproved(true)}
+            disabled={approved}
+            className="btn btn-primary"
+            aria-live="polite"
+          >
+            {approved ? 'Approved ✓ (sample)' : 'Approve'}
+          </button>
+          <button type="button" onClick={() => setApproved(false)} className="btn btn-secondary">
+            Edit first
+          </button>
+          <p className="text-xs text-muted">Nothing is submitted without your approval.</p>
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+
 function Showcase({
   eyebrow,
   title,
@@ -521,29 +615,38 @@ export function LandingPage() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-60" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-600" />
               </span>
-              Built for internship and new-grad recruiting
+              For international students · F-1 friendly
             </motion.span>
 
             <h1 className="mt-6 max-w-3xl text-[40px] leading-[1.05] font-semibold tracking-[-0.035em] text-ink sm:text-6xl">
-              <RevealWords text="Your entire job search," delay={0.1} />
+              <RevealWords text="Don't just get the offer." delay={0.1} />
               <br />
-              <RevealWords text="in one place." delay={0.35} className="text-brand-600" />
+              <RevealWords text="Keep the future." delay={0.4} className="text-brand-600" />
             </h1>
 
             <motion.p
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.55, ease: EASE }}
-              className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg"
+              className="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg"
             >
-              OfferFlow replaces the spreadsheet and seven open tabs with one connected workspace.
-              Your applications, resumes, contacts and interview prep, all aware of each other.
+              The job platform for international students: live F-1-open internships, companies
+              scored by whether they'll sponsor you, and an agent that prepares every application.
             </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.65, ease: EASE }}
+              className="mt-10 flex w-full justify-center"
+            >
+              <StayScoreSearch />
+            </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.65, ease: EASE }}
+              transition={{ duration: 0.6, delay: 0.8, ease: EASE }}
               className="mt-9 flex flex-wrap items-center justify-center gap-3"
             >
               <Link to="/register" className="btn btn-primary btn-lg group">
@@ -557,11 +660,28 @@ export function LandingPage() {
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.8 }}
+              transition={{ duration: 0.6, delay: 0.9 }}
               className="mt-3 text-xs text-muted"
             >
               No sign-up needed for the demo. It comes pre-filled with a sample search.
             </motion.p>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 1 }}
+              className="mt-6 text-sm font-medium text-ink-soft"
+            >
+              Built for students in CodePath · ColorStack · NSBE · MLH
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 1.05, ease: EASE }}
+              className="mt-12 flex w-full justify-center"
+            >
+              <LiveTicker />
+            </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 40 }}
@@ -578,6 +698,23 @@ export function LandingPage() {
 
         <section className="border-y border-line bg-surface">
           <PipelineStrip />
+        </section>
+
+        <section aria-labelledby="flow-agent-heading" className="mx-auto max-w-6xl px-4 pt-24 sm:px-6">
+          <motion.div {...fadeUp} className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow text-brand-700">Meet Flow, your agent</p>
+            <h2 id="flow-agent-heading" className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+              Finds. Prepares. You approve.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-muted">
+              Applying as an international student means checking sponsorship on every single
+              posting. Flow does that work up front, so your applications only go where you can
+              actually stay.
+            </p>
+          </motion.div>
+          <div className="mt-12">
+            <FlowAgentDemo />
+          </div>
         </section>
 
         <section className="mx-auto max-w-6xl space-y-28 px-4 pt-24 sm:px-6">
@@ -640,23 +777,24 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-          <div className="grid gap-10 sm:grid-cols-3">
-            {STEPS.map((step, i) => (
-              <motion.div key={step.title} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.12 }}>
-                <span className="font-mono text-xs font-medium text-brand-700">0{i + 1}</span>
-                <motion.div
-                  className="mt-3 h-px origin-left bg-line-strong"
-                  initial={{ scaleX: 0 }}
-                  whileInView={{ scaleX: 1 }}
-                  viewport={{ once: true, margin: '-60px' }}
-                  transition={{ duration: 0.9, delay: 0.2 + i * 0.12, ease: EASE }}
-                />
-                <h3 className="mt-5 text-base font-semibold text-ink">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
-              </motion.div>
-            ))}
-          </div>
+        <section aria-labelledby="outcomes-heading" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+          <motion.div
+            {...fadeUp}
+            className="rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-12 text-center sm:px-12"
+          >
+            <p className="eyebrow text-brand-700">Outcomes</p>
+            <h2 id="outcomes-heading" className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              Outcomes wall launching with founding cohort
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted">
+              We are not posting numbers we don’t have yet. As founding-cohort students land
+              offers, their outcomes will appear here — with their permission, and only once
+              they are real.
+            </p>
+            <p className="mt-6 text-sm font-medium text-ink-soft">
+              Built for students in CodePath · ColorStack · NSBE · MLH
+            </p>
+          </motion.div>
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
@@ -679,10 +817,11 @@ export function LandingPage() {
               transition={{ duration: 3.5, repeat: Infinity, repeatDelay: 2.5, ease: 'easeInOut' }}
             />
             <h2 className="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Your search deserves a system.
+              Don't just get the offer. Keep the future.
             </h2>
             <p className="relative mx-auto mt-4 max-w-md text-base text-brand-100">
-              Free for students. Set up in under a minute.
+              Free for students. Check a company’s Stay Score, then let Flow prepare your next
+              application.
             </p>
             <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link

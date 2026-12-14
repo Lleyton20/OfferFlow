@@ -106,6 +106,7 @@ def _menu(db: Session, user_id: int) -> str:
         "- List applications by stage (\"Show my Technical Interview applications\")\n"
         "- Check a company (\"What's the status of my Datadog application?\")\n"
         "- Draft a follow-up (\"Draft a follow-up for Datadog\")\n"
+        "- Check roadmap progress (\"How is my roadmap progress?\")\n"
         f"{tracked}"
     )
 
@@ -132,6 +133,25 @@ def _company_detail(db: Session, user_id: int, company: str) -> str:
         lines.append(f"- {item['date']}: {item['label']}.")
     return "\n".join(lines)
 
+
+
+# Roadmap ids mirror frontend/src/data/ecosystem.ts; aliases let a question
+# like "my security roadmap" scope the progress tool to one roadmap.
+_ROADMAP_ALIASES = [
+    ("f1-visa", ["f1-visa", "f-1", "f1", "visa"]),
+    ("data-science", ["data-science", "data science", "data analyst"]),
+    ("ml-ai", ["ml-ai", "machine learning", "ml/ai", "ai/ml", " ml ", " ai "]),
+    ("security", ["security", "cybersecurity", "cyber security"]),
+    ("product", ["product management", "product manager", "product"]),
+    ("swe", ["software engineering", "swe"]),
+]
+
+
+def _mentioned_roadmap(lowered: str) -> str | None:
+    for roadmap_id, aliases in _ROADMAP_ALIASES:
+        if any(alias in lowered for alias in aliases):
+            return roadmap_id
+    return None
 
 def _within_days(text: str) -> int:
     match = re.search(r"(?:next|within|in)\s+(\d{1,3})\s*days?", text)
@@ -179,6 +199,24 @@ def get_reply(db: Session, user_id: int, message: str) -> dict:
         if "error" in result:
             return reply(result["error"], "draft_followup", "draft_followup")
         return reply(result["summary"], "draft_followup", "draft_followup")
+
+
+    # 1b. Roadmap progress. "roadmap" always routes here; bare "progress"
+    # does too, unless the question is clearly about an application/company
+    # ("progress of my Google application" is a company lookup, below).
+    wants_roadmap = bool(re.search(r"\broadmaps?\b", lowered)) or (
+        bool(re.search(r"\bprogress\b", lowered))
+        and not mentioned
+        and not re.search(
+            r"\b(application|applications|company|pipeline|search|interview|offer)\b",
+            lowered,
+        )
+    )
+    if wants_roadmap:
+        roadmap_id = _mentioned_roadmap(lowered)
+        args = {"roadmap_id": roadmap_id} if roadmap_id else {}
+        result = agent_tools.execute_tool(db, user_id, "get_roadmap_progress", args)
+        return reply(result["summary"], "roadmap_progress", "get_roadmap_progress")
 
     # 2. Deadlines / what's due.
     if re.search(

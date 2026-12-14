@@ -45,6 +45,27 @@ COOKIE_SAMESITE: Literal["lax", "none"] = "none" if IS_PRODUCTION else "lax"
 COOKIE_SECURE = IS_PRODUCTION
 
 
+# Rate limits for the unauthenticated endpoints. Generous enough that a
+# person mistyping a password never notices, tight enough to blunt
+# credential stuffing, account-creation spam, and reset-email bombing.
+# In-process only (single Render instance); see app/rate_limit.py.
+register_limiter = RateLimiter(limit=10, window_seconds=3600)  # per IP
+login_limiter = RateLimiter(limit=20, window_seconds=900)  # per IP + email
+forgot_password_limiter = RateLimiter(limit=5, window_seconds=3600)  # per email
+forgot_password_ip_limiter = RateLimiter(limit=20, window_seconds=3600)  # per IP
+reset_password_limiter = RateLimiter(limit=10, window_seconds=3600)  # per IP
+
+# bcrypt rejects passwords over 72 bytes (and silently truncating would make
+# distinct passwords collide), so reject them up front with a clear message
+# instead of letting hashing raise a 500. Checking character length first
+# avoids encoding an arbitrarily large string just to measure it.
+MAX_PASSWORD_BYTES = 72
+
+
+def _password_too_long(value: str) -> bool:
+    return len(value) > MAX_PASSWORD_BYTES or len(value.encode("utf-8")) > MAX_PASSWORD_BYTES
+
+
 def _set_session_cookie(response: Response, user_id: int) -> None:
     token = create_access_token(user_id)
     response.set_cookie(
@@ -58,7 +79,13 @@ def _set_session_cookie(response: Response, user_id: int) -> None:
 
 
 @router.post("/register", response_model=UserRead, status_code=201)
-def register(data: UserCreate, response: Response, db: Session = Depends(get_db)):
+def register(data: UserCreate, request: Request, response: Response, db: Session = Depends(get_db)):
+    register_limiter.check(client_ip(request))
+    if _password_too_long(data.password):
+        raise HTTPException(
+            status_code=422,
+            detail="Password must be at most 72 characters. Please choose a shorter one.",
+        )
     if get_user_by_email(db, data.email) is not None:
         raise HTTPException(status_code=400, detail="Email already registered")
     user = register_user(db, data)
@@ -80,7 +107,12 @@ def start_demo(request: Request, response: Response, db: Session = Depends(get_d
 
 
 @router.post("/login", response_model=UserRead)
-def login(data: UserLogin, response: Response, db: Session = Depends(get_db)):
+def login(data: UserLogin, request: Request, response: Response, db: Session = Depends(get_db)):
+    login_limiter.check(f"{client_ip(request)}:{data.email.lower()}")
+    # An over-long password can never match a stored hash; fail with the
+    # same generic 401 as any bad login rather than crashing in bcrypt.
+    if _password_too_long(data.password):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
     user = authenticate_user(db, data.email, data.password)
     if user is None:
         raise HTTPException(status_code=401, detail="Invalid email or password")
@@ -115,7 +147,11 @@ def update_preferences(
 
 
 @router.post("/forgot-password", status_code=204)
-def forgot_password(data: ForgotPasswordRequest, db: Session = Depends(get_db)):
+def forgot_password(data: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)):
+    # Per-email cap stops reset-email bombing one victim from rotating IPs;
+    # per-IP cap stops one sender spraying many addresses.
+    forgot_password_ip_limiter.check(client_ip(request))
+    forgot_password_limiter.check(data.email.lower())
     # Always returns 204 regardless of whether the email exists — revealing
     # that would let anyone enumerate registered accounts.
     user = get_user_by_email(db, data.email)
@@ -126,7 +162,13 @@ def forgot_password(data: ForgotPasswordRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/reset-password", status_code=204)
-def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
+def reset_password(data: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)):
+    reset_password_limiter.check(client_ip(request))
+    if _password_too_long(data.new_password):
+        raise HTTPException(
+            status_code=422,
+            detail="Password must be at most 72 characters. Please choose a shorter one.",
+        )
     user = get_user_by_reset_token(db, data.token)
     if user is None:
         raise HTTPException(status_code=400, detail="Invalid or expired reset link")

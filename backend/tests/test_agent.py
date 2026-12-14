@@ -329,6 +329,7 @@ def test_tools_endpoints(auth_client):
         "summarize_pipeline",
         "draft_followup",
         "suggest_next_actions",
+        "get_roadmap_progress",
     }
 
     auth_client.post(

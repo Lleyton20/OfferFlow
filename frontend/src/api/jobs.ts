@@ -1,9 +1,15 @@
 import type { DiscoveryStats, JobPosting, JobType, Recommendation } from '../types/job'
 import { apiFetch } from './client'
 
-export function getRecommendations(jobType?: JobType): Promise<Recommendation[]> {
-  const query = jobType ? `?job_type=${jobType}` : ''
-  return apiFetch(`/jobs/recommendations${query}`)
+export function getRecommendations(
+  jobType?: JobType,
+  f1CptOnly = false,
+): Promise<Recommendation[]> {
+  const params = new URLSearchParams()
+  if (jobType) params.set('job_type', jobType)
+  if (f1CptOnly) params.set('f1_cpt_only', 'true')
+  const query = params.toString()
+  return apiFetch(`/jobs/recommendations${query ? `?${query}` : ''}`)
 }
 
 export function getSavedJobs(): Promise<JobPosting[]> {

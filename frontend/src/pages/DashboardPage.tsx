@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence } from 'motion/react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   createApplication,
   deleteApplication,
@@ -8,6 +9,7 @@ import {
   updateApplication,
 } from '../api/applications'
 import { getContacts } from '../api/contacts'
+import { getRoadmapProgress } from '../api/ecosystem'
 import { getResumes } from '../api/resumes'
 import { AppHeader } from '../components/AppHeader'
 import { ApplicationBoard } from '../components/ApplicationBoard'
@@ -21,6 +23,9 @@ import { describeApiError, isUnauthorized } from '../api/client'
 import { useToast } from '../components/useToast'
 import { useAuth } from '../context/useAuth'
 import { isBirthdayToday } from '../lib/birthday'
+import { PROGRAMS, ROADMAPS } from '../data/ecosystem'
+import { dueSoon } from '../lib/deadlines'
+import { roadmapPercent } from '../lib/hub'
 import type { Application, ApplicationInput } from '../types/application'
 
 function greeting(): string {
@@ -48,6 +53,10 @@ export function DashboardPage() {
   // feel instant when the user clicks through — React Query already has them cached.
   const { data: resumes } = useQuery({ queryKey: ['resumes'], queryFn: getResumes })
   const { data: contacts } = useQuery({ queryKey: ['contacts'], queryFn: getContacts })
+  const { data: roadmapProgress } = useQuery({
+    queryKey: ['roadmap-progress'],
+    queryFn: getRoadmapProgress,
+  })
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['applications'] })
 
@@ -118,6 +127,24 @@ export function DashboardPage() {
           }
         />
 
+
+        {applications && dueSoon(applications).length > 0 && (
+          <section aria-label="Deadlines due soon" className="card mb-6 p-5">
+            <h2 className="text-sm font-semibold text-ink">Deadline radar</h2>
+            <ul className="mt-3 space-y-2">
+              {dueSoon(applications).slice(0, 5).map(({ application, daysUntil, label }) => (
+                <li key={application.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0 truncate">
+                    <span className="font-medium text-ink">{application.company}</span>
+                    <span className="text-muted"> · {application.role} · {application.status}</span>
+                  </span>
+                  <span className={daysUntil <= 1 ? 'chip chip-danger' : 'chip chip-warning'}>{label}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {applications && (
           <OverviewStats
             applications={applications}
@@ -125,6 +152,101 @@ export function DashboardPage() {
             contacts={contacts ?? []}
           />
         )}
+
+        <div className="mb-6 grid gap-4 sm:grid-cols-2">
+          <section aria-label="Your roadmap progress" className="card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink">Your roadmap progress</h2>
+              <Link to="/roadmaps" className="link shrink-0 text-sm">
+                Open roadmaps <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            {roadmapProgress ? (
+              <>
+                <p className="mt-2 text-sm text-muted">
+                  {roadmapProgress.total_completed} of{' '}
+                  {ROADMAPS.reduce((sum, roadmap) => sum + roadmap.steps.length, 0)} steps done
+                  across {ROADMAPS.length} tracks.
+                </p>
+                <ul className="mt-3 space-y-2.5">
+                  {ROADMAPS.map((roadmap) => {
+                    const done = roadmap.steps.filter((step) =>
+                      roadmapProgress.progress.some(
+                        (row) => row.roadmap_id === roadmap.id && row.step_id === step.id,
+                      ),
+                    ).length
+                    const percent = roadmapPercent(done, roadmap.steps.length)
+                    return (
+                      <li key={roadmap.id}>
+                        <Link
+                          to={`/roadmaps?roadmap=${roadmap.id}`}
+                          className="flex items-center gap-3 text-sm"
+                          aria-label={`${roadmap.title}: ${done} of ${roadmap.steps.length} steps done`}
+                        >
+                          <span className="w-36 shrink-0 truncate font-medium text-ink-soft">
+                            {roadmap.title}
+                          </span>
+                          <span
+                            className="h-1.5 flex-1 overflow-hidden rounded-full bg-subtle"
+                            role="progressbar"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={percent}
+                            aria-label={`${roadmap.title} progress`}
+                          >
+                            <span
+                              className="block h-full rounded-full bg-brand-600"
+                              style={{ width: `${percent}%` }}
+                            />
+                          </span>
+                          <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted">
+                            {done}/{roadmap.steps.length}
+                          </span>
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+                {roadmapProgress.total_completed === 0 && (
+                  <p className="mt-3 text-xs text-muted">
+                    Pick a track and check off your first step — progress saves to your account.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted">
+                Step-by-step paths for SWE, data, ML/AI, security, product, and F-1 work
+                authorization.
+              </p>
+            )}
+          </section>
+
+          <section aria-label="Programs and community" className="card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink">Programs &amp; community</h2>
+              <Link to="/community" className="link shrink-0 text-sm">
+                Browse <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              {PROGRAMS.length} programs and communities in the directory —{' '}
+              {PROGRAMS.filter((program) => program.mentorship).length} with structured
+              mentorship, from CodePath and ColorStack to ADPList. Cycles change every year, so
+              verify current dates and eligibility at the source.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <Link to="/community" className="chip chip-neutral">
+                Find a mentor
+              </Link>
+              <Link to="/community" className="chip chip-neutral">
+                Become a mentor
+              </Link>
+              <Link to="/housing" className="chip chip-neutral">
+                Housing &amp; roommates
+              </Link>
+            </div>
+          </section>
+        </div>
 
         {isLoading && (
           <>

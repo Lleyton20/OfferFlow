@@ -32,6 +32,7 @@ export interface Application {
   resume_id: number | null
   job_url: string | null
   location: string | null
+  deadline: string | null
   source: string
   created_at: string
   updated_at: string
@@ -53,4 +54,5 @@ export interface ApplicationInput {
   resume_id: number | null
   job_url: string | null
   location: string | null
+  deadline: string | null
 }

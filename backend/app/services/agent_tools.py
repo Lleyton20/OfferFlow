@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.application import Application
 from app.models.contact import Contact
+from app.models.ecosystem import RoadmapProgress
+from app.models.intelligence import NEWS_CATEGORIES, NewsItem
 from app.models.interview import InterviewSession
 from app.models.user import User
 
@@ -174,7 +176,12 @@ def list_applications(
     return _result(
         "list_applications",
         summary,
-        {"count": len(apps), "status_filter": status, "company_filter": company, "applications": apps},
+        {
+            "count": len(apps),
+            "status_filter": status,
+            "company_filter": company,
+            "applications": apps,
+        },
     )
 
 
@@ -264,7 +271,12 @@ def get_deadlines(
     return _result(
         "get_deadlines",
         summary,
-        {"within_days": within_days, "today": today.isoformat(), "count": len(items), "items": items},
+        {
+            "within_days": within_days,
+            "today": today.isoformat(),
+            "count": len(items),
+            "items": items,
+        },
     )
 
 
@@ -405,7 +417,9 @@ def draft_followup(
     # Prefer a real tracked contact at that company; fall back to the
     # application's contact_person, then a neutral greeting. Never invent a name.
     contacts = [
-        c for c in _contacts(db, user_id) if c.company and c.company.lower() == application.company.lower()
+        c
+        for c in _contacts(db, user_id)
+        if c.company and c.company.lower() == application.company.lower()
     ]
     preferred = {"Recruiter", "Hiring Manager"}
     contacts.sort(key=lambda c: (c.relationship_type not in preferred, c.id))
@@ -443,7 +457,11 @@ def draft_followup(
     app_data = serialize_application(application, today)
     summary = (
         f"Draft follow-up for {_cite(app_data)}"
-        + (f", addressed to {contact_name}" if contact_name else " (no tracked contact, neutral greeting)")
+        + (
+            f", addressed to {contact_name}"
+            if contact_name
+            else " (no tracked contact, neutral greeting)"
+        )
         + f":\n\nSubject: {subject}\n\n{body}"
     )
     return _result(
@@ -551,6 +569,136 @@ def suggest_next_actions(
     return _result("suggest_next_actions", summary, {"count": len(actions), "actions": actions})
 
 
+def get_roadmap_progress(db: Session, user_id: int, roadmap_id: str | None = None) -> dict:
+    """Completed roadmap steps for the user, grouped by roadmap.
+
+    Roadmap content (step titles and totals) lives in the frontend, so
+    this reports completed step ids and counts only — never a percentage
+    or a total it cannot know. Pass ``roadmap_id`` to scope to one roadmap.
+    """
+    query = select(RoadmapProgress).where(RoadmapProgress.user_id == user_id)
+    if roadmap_id:
+        query = query.where(RoadmapProgress.roadmap_id == roadmap_id.strip())
+    rows = list(
+        db.scalars(
+            query.order_by(
+                RoadmapProgress.roadmap_id,
+                RoadmapProgress.completed_at,
+                RoadmapProgress.id,
+            )
+        )
+    )
+
+    roadmaps: list[dict] = []
+    by_id: dict[str, dict] = {}
+    for row in rows:
+        entry = by_id.get(row.roadmap_id)
+        if entry is None:
+            entry = {"roadmap_id": row.roadmap_id, "completed_count": 0, "completed_steps": []}
+            by_id[row.roadmap_id] = entry
+            roadmaps.append(entry)
+        entry["completed_count"] += 1
+        entry["completed_steps"].append(
+            {
+                "step_id": row.step_id,
+                "completed_at": row.completed_at.isoformat() if row.completed_at else None,
+            }
+        )
+    counts = {entry["roadmap_id"]: entry["completed_count"] for entry in roadmaps}
+
+    if not rows:
+        scope = f" on the '{roadmap_id}' roadmap" if roadmap_id else ""
+        summary = (
+            f"No roadmap steps marked complete yet{scope}. "
+            "Open a roadmap in the ecosystem hub and check off steps as you finish them."
+        )
+    else:
+        lines = [f"Roadmap progress: {len(rows)} step(s) completed."]
+        for entry in roadmaps:
+            steps = ", ".join(step["step_id"] for step in entry["completed_steps"])
+            lines.append(
+                f"- {entry['roadmap_id']}: {entry['completed_count']} step(s) done ({steps})."
+            )
+        summary = "\n".join(lines)
+    return _result(
+        "get_roadmap_progress",
+        summary,
+        {
+            "roadmap_id": roadmap_id,
+            "total_completed": len(rows),
+            "counts_by_roadmap": counts,
+            "roadmaps": roadmaps,
+        },
+    )
+
+
+def get_visa_news(
+    db: Session,
+    user_id: int,
+    category: str | None = None,
+    limit: int = 5,
+) -> dict:
+    """Latest visa/policy news from the intelligence feed.
+
+    Unlike the other tools this reads shared public records (Federal
+    Register documents), not the user's own rows — ``user_id`` is accepted
+    for the uniform tool signature. Summaries are extractive (the source
+    abstract's first sentences); the tool reports what the document says
+    and links to it, and never states a legal conclusion or advice.
+    """
+    if category is not None:
+        category = category.strip().lower()
+        if category not in NEWS_CATEGORIES:
+            return _error(
+                "get_visa_news",
+                f"Unknown category '{category}'. Valid: {', '.join(NEWS_CATEGORIES)}.",
+                "validation",
+            )
+    query = select(NewsItem).order_by(NewsItem.published_at.desc(), NewsItem.id.desc())
+    if category:
+        query = query.where(NewsItem.category == category)
+    rows = list(db.scalars(query.limit(limit)))
+    items = [
+        {
+            "id": row.id,
+            "title": row.title,
+            "url": row.url,
+            "category": row.category,
+            "published_at": row.published_at.date().isoformat() if row.published_at else None,
+            "effective_date": row.effective_date.isoformat() if row.effective_date else None,
+            "summary": row.summary,
+            "who_affected": list(row.who_affected or []),
+            "source": row.source,
+        }
+        for row in rows
+    ]
+    scope = f" in category '{category}'" if category else ""
+    if not items:
+        summary = (
+            f"No visa/policy news items{scope} in the intelligence feed yet. "
+            "The feed refreshes from the Federal Register; check back after "
+            "the next refresh."
+        )
+    else:
+        lines = [f"Latest visa/policy news{scope} ({len(items)} item(s), newest first):"]
+        for item in items:
+            lines.append(
+                f"- {item['published_at']} [{item['category']}] {item['title']} "
+                f"— affects: {', '.join(item['who_affected'])}. {item['url']}"
+            )
+        lines.append(
+            "Summaries come from each document's own abstract; this is not "
+            "legal advice — read the linked source and check with your "
+            "school's international office before acting."
+        )
+        summary = "\n".join(lines)
+    return _result(
+        "get_visa_news",
+        summary,
+        {"category": category, "count": len(items), "items": items},
+    )
+
+
 # --------------------------------------------------------------------------
 # Registry + dispatcher
 # --------------------------------------------------------------------------
@@ -567,8 +715,14 @@ TOOL_SCHEMAS: list[dict] = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "status": {"type": "string", "description": "Exact application stage to filter by."},
-                "company": {"type": "string", "description": "Company name (substring, case-insensitive)."},
+                "status": {
+                    "type": "string",
+                    "description": "Exact application stage to filter by.",
+                },
+                "company": {
+                    "type": "string",
+                    "description": "Company name (substring, case-insensitive).",
+                },
             },
         },
     },
@@ -608,8 +762,14 @@ TOOL_SCHEMAS: list[dict] = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "application_id": {"type": "integer", "description": "Id of the tracked application."},
-                "company": {"type": "string", "description": "Company name of the tracked application."},
+                "application_id": {
+                    "type": "integer",
+                    "description": "Id of the tracked application.",
+                },
+                "company": {
+                    "type": "string",
+                    "description": "Company name of the tracked application.",
+                },
             },
         },
     },
@@ -631,6 +791,48 @@ TOOL_SCHEMAS: list[dict] = [
             },
         },
     },
+    {
+        "name": "get_roadmap_progress",
+        "description": (
+            "The user's completed career-roadmap steps, grouped by roadmap with "
+            "counts and step ids. Optionally scope to one roadmap_id (swe, "
+            "data-science, ml-ai, security, product, f1-visa). Step totals live "
+            "in the frontend content, so no percentages are reported."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "roadmap_id": {
+                    "type": "string",
+                    "description": "Optional roadmap slug to scope the progress to.",
+                }
+            },
+        },
+    },
+    {
+        "name": "get_visa_news",
+        "description": (
+            "Latest visa/policy news from the intelligence feed (Federal Register "
+            "documents from USCIS/DHS), optionally filtered by category: cpt, opt, "
+            "stem-opt, h1b, f1-status, visa-bulletin, or policy. Summaries are the "
+            "source documents' own abstract text with links; not legal advice."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "description": "Optional news category slug to filter by.",
+                },
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "description": "Maximum items to return (default 5).",
+                },
+            },
+        },
+    },
 ]
 
 _TOOL_FUNCTIONS: dict[str, Callable[..., dict]] = {
@@ -639,6 +841,8 @@ _TOOL_FUNCTIONS: dict[str, Callable[..., dict]] = {
     "summarize_pipeline": summarize_pipeline,
     "draft_followup": draft_followup,
     "suggest_next_actions": suggest_next_actions,
+    "get_roadmap_progress": get_roadmap_progress,
+    "get_visa_news": get_visa_news,
 }
 
 # Argument validation spec: name -> (kind, min, max). Kinds: "str", "int".
@@ -648,6 +852,8 @@ _ARG_SPECS: dict[str, dict[str, tuple[str, int | None, int | None]]] = {
     "summarize_pipeline": {},
     "draft_followup": {"application_id": ("int", 1, None), "company": ("str", None, None)},
     "suggest_next_actions": {"limit": ("int", 1, 50)},
+    "get_roadmap_progress": {"roadmap_id": ("str", None, None)},
+    "get_visa_news": {"category": ("str", None, None), "limit": ("int", 1, 20)},
 }
 
 

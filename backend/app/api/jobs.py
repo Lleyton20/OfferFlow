@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -5,26 +6,61 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.database import get_db
+from app.models.job import JobPosting
 from app.models.user import User
 from app.schemas.job import DiscoveryStats, JobPostingRead, RecommendationRead
 from app.services import job_service
+from app.services.sponsorship import SponsorshipResult, classify_posting
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+
+def _job_payload(job: JobPosting, sponsorship: SponsorshipResult | None) -> dict:
+    if sponsorship is None:  # defensive: every caller classifies first
+        sponsorship = classify_posting(job.company, job.title, None)
+    return {
+        "id": job.id,
+        "source": job.source,
+        "company": job.company,
+        "title": job.title,
+        "location": job.location,
+        "url": job.url,
+        "job_type": job.job_type,
+        "category": job.category,
+        "tags": job.tags,
+        "posted_at": job.posted_at,
+        "first_seen_at": job.first_seen_at,
+        "sponsorship": asdict(sponsorship),
+    }
 
 
 @router.get("/recommendations", response_model=list[RecommendationRead])
 def recommendations(
     job_type: Literal["internship", "new_grad", "fellowship"] | None = Query(default=None),
     limit: int = Query(default=30, ge=1, le=100),
+    f1_cpt_only: bool = Query(default=False),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return job_service.recommend(db, current_user, job_type=job_type, limit=limit)
+    picks = job_service.recommend(
+        db, current_user, job_type=job_type, limit=limit, f1_cpt_only=f1_cpt_only
+    )
+    return [
+        {
+            "job": _job_payload(pick.job, pick.sponsorship),
+            "score": pick.score,
+            "reasons": pick.reasons,
+            "state": pick.state,
+        }
+        for pick in picks
+    ]
 
 
 @router.get("/saved", response_model=list[JobPostingRead])
 def saved_jobs(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return [interaction.job for interaction in job_service.list_saved(db, current_user.id)]
+    jobs = [interaction.job for interaction in job_service.list_saved(db, current_user.id)]
+    sponsorship = job_service.sponsorship_for_jobs(db, jobs)
+    return [_job_payload(job, sponsorship.get(job.id)) for job in jobs]
 
 
 @router.get("/stats", response_model=DiscoveryStats)

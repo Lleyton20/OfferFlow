@@ -18,14 +18,17 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ 
 const DiscoverPage = lazy(() => import('./pages/DiscoverPage').then((m) => ({ default: m.DiscoverPage })))
 const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })))
 const InterviewPrepPage = lazy(() => import('./pages/InterviewPrepPage').then((m) => ({ default: m.InterviewPrepPage })))
+const CommunityPage = lazy(() => import('./pages/CommunityPage').then((m) => ({ default: m.CommunityPage })))
+const HousingPage = lazy(() => import('./pages/HousingPage').then((m) => ({ default: m.HousingPage })))
 const ResumesPage = lazy(() => import('./pages/ResumesPage').then((m) => ({ default: m.ResumesPage })))
+const RoadmapsPage = lazy(() => import('./pages/RoadmapsPage').then((m) => ({ default: m.RoadmapsPage })))
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 
 function App() {
   const location = useLocation()
 
   return (
-    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas" role="status" aria-label="Loading" />}>
     <AnimatePresence mode="wait" initial={false}>
       <Routes location={location} key={location.pathname}>
         <Route
@@ -150,6 +153,36 @@ function App() {
             <ProtectedRoute>
               <PageFade>
                 <DiscoverPage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roadmaps"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <RoadmapsPage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/community"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <CommunityPage />
+              </PageFade>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/housing"
+          element={
+            <ProtectedRoute>
+              <PageFade>
+                <HousingPage />
               </PageFade>
             </ProtectedRoute>
           }

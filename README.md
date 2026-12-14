@@ -135,8 +135,8 @@ Features:
 - Resume scoring
 - ATS optimization suggestions
 - Keyword matching
-- Project recommendations
-- Resume version management
+- Tailoring suggestions for a specific job description
+- Multiple resume drafts, each scored and kept for comparison
 
 ---
 
@@ -149,8 +149,7 @@ Features:
 - Recruiter tracking
 - Referral tracking
 - Conversation history
-- Follow-up reminders
-- Networking analytics
+- Follow-up dates so warm contacts don't go cold
 
 ---
 
@@ -161,7 +160,6 @@ Centralized interview preparation tools.
 Features:
 
 - Technical interview tracking
-- Study plans
 - Behavioral question preparation
 - Mock interview generation
 - Interview performance history
@@ -231,15 +229,13 @@ Features:
 
 - Docker
 - GitHub Actions
-- Railway / Render
-- Vercel
+- Render (backend + Postgres)
+- Vercel (frontend)
 
 ### AI & Automation
 
-- OpenAI API
-- Anthropic API
-- LangGraph (Future)
-- Vector Search (Future)
+- Anthropic API (optional — AI features degrade gracefully without a key;
+  the in-app agent also runs deterministically over your tracked data)
 
 ---
 
@@ -316,17 +312,23 @@ offerflow/
 │   │   ├── services/
 │   │   ├── schemas/
 │   │   └── main.py
-│   │
-│   └── requirements.txt
+│   ├── migrations/
+│   ├── scripts/
+│   └── tests/
+│
+├── extension/          # browser extension (automatic capture)
 │
 ├── docs/
 │   ├── architecture.md
+│   ├── api-design.md
+│   ├── deployment.md
 │   ├── roadmap.md
-│   └── api-design.md
+│   └── sync.md
 │
-├── .gitignore
-├── README.md
-└── LICENSE
+├── render.yaml         # Render Blueprint (backend + Postgres)
+├── docker-compose.yml
+├── .env.example
+└── README.md
 ```
 
 ---

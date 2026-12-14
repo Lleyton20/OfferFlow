@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, get_full_account
 from app.database import get_db
 from app.models.user import User
+from app.rate_limit import ai_limiter
 from app.schemas.resume import ResumeRead, TailorRequest, TailorResponse
 from app.services import ai_feedback_service, resume_service
 
@@ -33,6 +34,11 @@ async def upload_resume(
         raise HTTPException(
             status_code=400,
             detail="Unsupported file type. Upload a PDF or plain text resume.",
+        )
+
+    if job_description is not None and len(job_description) > 20000:
+        raise HTTPException(
+            status_code=422, detail="Job description is too long (max 20000 characters)."
         )
 
     content = await file.read()
@@ -99,6 +105,11 @@ def tailor_resume(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_full_account),
 ):
+    ai_limiter.check(str(current_user.id))
+    if len(data.job_description) > 20000:
+        raise HTTPException(
+            status_code=422, detail="Job description is too long (max 20000 characters)."
+        )
     resume = _get_resume_or_404(db, current_user.id, resume_id)
     suggestions, status = ai_feedback_service.get_tailoring_suggestions(
         resume.extracted_text, data.job_description
